@@ -4,21 +4,149 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>注单统计 · 逐号记账</title>
-    <link rel="stylesheet" href="css/bet-statistics.css?v=1.13.8">
+    <link rel="stylesheet" href="css/bet-statistics.css?v=1.20.17">
 </head>
 <body>
-<header><div><small>NUM TO NUM · 私人账本</small><h1>注单统计</h1></div><a href="index.html">返回首页</a></header>
+<header><div><small>NUM TO NUM · 私人账本</small><div class="ledgerTitle"><h1>注单统计</h1><span id="zodiacHint" class="ledgerYearBadge"></span></div></div><a href="index.html">返回首页</a></header>
 <main>
-    <section class="toolbar">
+    <section class="toolbar" aria-label="注单统计共用日期与开奖工具">
+        <div class="ledgerDateFields">
         <label for="ledgerDate">记账 / 查看日期（北京时间）<input id="ledgerDate" type="date"></label>
         <label for="zodiacYear">开奖生肖年份<select id="zodiacYear"></select></label>
+        </div>
         <button id="todayButton">回到今日</button>
-        <button id="refreshDraws">获取最新开奖</button>
+        <button id="refreshDraws">读取软件开奖</button>
         <button id="exportLedger">备份注单</button>
         <span id="fetchStatus" role="status" aria-live="polite"></span>
+        <div id="localLatestDraws" class="localLatestDraws" aria-label="软件保存的最近一期开奖" aria-live="polite"></div>
     </section>
-    <p id="zodiacHint" class="muted"></p>
-    <div class="layout">
+    <nav class="actions ledgerSwitch" aria-label="选择账本">
+        <button id="showReceiving" class="primary" aria-pressed="true">收单统计（别人下）</button>
+        <button id="showPersonal" aria-pressed="false">自己下注 · 每日盈亏</button>
+    </nav>
+    <section id="personalPanel" hidden>
+        <nav class="personalTools" aria-label="自己下注分析工具">
+            <a href="category-frequency.html#probability" target="_blank" rel="noopener">概率统计 / 分段开出率</a>
+            <a href="double-hit-replay.html" target="_blank" rel="noopener">二中二 · 逐期回测</a>
+        </nav>
+        <nav class="personalZones" aria-label="自己下注专区"><button id="personalSpecialTab" type="button" class="primary" aria-pressed="true">特码专区</button><button id="personalSingleTab" type="button" aria-pressed="false">一肖专区</button><button id="personalLinksTab" type="button" aria-pressed="false">连肖专区</button><span id="personalViewDate" class="muted"></span></nav>
+        <section id="personalSpecialZone">
+            <section id="personalCategoryOverview" class="card overview"><div class="personalHeading"><h2>特码盈亏 · 看哪项亏</h2><div class="actions"><button id="personalBreakdownDay" class="primary" aria-pressed="true">本期</button><button id="personalBreakdownAll" aria-pressed="false">全部累计</button></div></div><p class="muted">红色为亏损，绿色为盈利；仅统计特码下注盈亏，不含点水。待结算单独标注。每笔只归入一类；号码、生肖及组合条件放在“其他特码”。只有累计金额的历史补录与累计编辑无法分类，不计入此表。</p><div id="personalBreakdown"></div></section>
+        <div class="personalSplit">
+        <div class="personalLeft">
+        <section class="card overview personalHero">
+            <div class="personalHeading"><div><small>PERSONAL LEDGER · 独立记账</small><h2>特码下注</h2></div><div class="actions"><button id="personalSpecialImport" type="button" title="老澳2026 · 91期分段 · 上期反选 · 不翻倍 · 每号上限100元">特殊导入</button><span class="personalBadge">按日期独立记账</span></div></div>
+            <p class="muted">在顶部选择日期，在三个奖池填写每号金额后登记。对应日期开奖已保存在软件中时直接显示盈亏；未开奖时保留待开奖。</p>
+            <p id="personalRateHint" class="muted">特码点水4%，输赢都返。</p>
+            <div id="personalQuickPools" class="personalQuickPools"></div>
+            <div class="personalDraftBar"><div id="personalDraftTotal" aria-live="polite"></div><div class="actions"><button id="personalQuickRegister" class="primary">登记本次下注</button><button id="personalQuickClear">清空填写</button><button id="personalCopyToday" title="复制所选日期已登记的特码下注；各奖池独立检查49码全覆盖时，每号减去最小金额，零元号码不导出，原记录保留">复制所选日期下注</button><button id="personalExportNext">复制下一期</button></div></div>
+            <section id="personalTextEntry" class="personalTextEntry">
+                <h3>文字录入 · 自动识别奖池</h3>
+                <p class="muted">直接粘贴整张特码清单，自动识别新澳、老澳、香港；未写奖池默认新澳。按顶部所选日期分别记账，手写总金额只作核对。</p>
+                <label for="personalText">特码下注内容<textarea id="personalText" placeholder="新澳&#10;大各23&#10;合数大各23&#10;&#10;老澳&#10;野兽各23"></textarea></label>
+                <div class="actions"><button id="personalExample">填入示例</button><button id="personalAdd" class="primary">登记所选日期下注</button></div>
+                <div id="personalPreview" aria-live="polite"></div>
+                <p class="muted">相同选号只有一条未回本记录时，自动关联同奖池较早日期的追踪记录；已保存号码不因年份切换改变。</p>
+            </section>
+            <p id="personalMessage" role="status" aria-live="polite"></p>
+            <div id="personalCopyFallback" hidden><label for="personalCopyText">可直接复制的下注文字<textarea id="personalCopyText" readonly></textarea></label></div>
+            <details class="personalRules"><summary>特码规则：累计追亏 · 盈利后默认每号20元</summary><p class="muted">仅普通特码使用原追亏规则：每个奖池、每个特码项目独立累计实际下注盈亏，不计点水。本期命中后累计仍亏或持平仍继续，累计大于0后停止追亏，下一期清单默认每号20元保留，可隐藏。追亏时下期每号取大于“累计未回本金额 ÷（47－号码数）”的最小整数元，只计算命中后的账面盈亏，不保证命中。本功能不提交下注。</p></details>
+            <details id="personalOpening"><summary>补录以前的累计金额 / 点水</summary><p class="muted">仅填写本账本尚未包含的历史部分，避免重复累加。历史盈亏不含点水，亏损填负数；历史点水可以手填，或按当前比例估算（没有逐条明细，仅按各奖池总额估算）。保存是替换期初数，不会每次叠加，也不会据此生成追亏项目。</p><div id="personalOpeningFields"></div><div class="actions"><button id="personalOpeningEstimate">按当前比例估算历史点水</button><button id="personalOpeningSave">保存历史累计</button></div><p id="personalOpeningHint" class="muted"></p></details>
+        </section>
+            <section class="card overview"><div class="personalHeading"><h2>特码下一期金额</h2><div class="actions"><button id="personalNextAddToggle">增加项目</button><button id="personalNextSavePlan" class="primary">保存方案</button><button id="personalCopyNextList" class="primary">复制全部</button><button id="personalNextReset">重置清单</button></div></div><p class="muted">同一奖池内按住↕可上下拖动排序。已追回项目默认每号20元并隐藏，可按需显示，也可直接修改每号金额。调整后可保存方案；保存不计账。确认实际已下后，选择日期并点击“登记已保存方案”，后续追回按已登记的保存金额计算。</p><div id="personalNextAddForm" hidden><label for="personalNextPool">奖池<select id="personalNextPool"><option value="newao">新澳</option><option value="oldao">老澳</option><option value="xianggang">香港</option></select></label><label for="personalNextText">增加的特码项目<textarea id="personalNextText" placeholder="大各20&#10;合数大各20&#10;01-02-03各10"></textarea></label><button id="personalNextAddSave" class="primary">加入清单</button></div><div class="personalNextOptions"><label><input id="personalNextShowHidden" type="checkbox">显示隐藏项目</label><label><input id="personalNextIncludeHidden" type="checkbox">保存/复制时包含隐藏项目</label></div><div id="personalPlans"></div><div class="personalSavedPlan"><p id="personalNextSavedStatus" class="muted" role="status"></p><button id="personalNextRegisterSaved" disabled>登记已保存方案</button><details id="personalNextSavedPreview" hidden><summary>查看已保存方案</summary><pre id="personalNextSavedText"></pre></details></div><details><summary>旧记录纳入追亏</summary><div id="personalTrackingCandidates"></div></details></section>
+        </div>
+            <section class="results personalRight">
+                <section id="personalProfitOverview" class="card overview">
+                    <h2>特码盈亏统计</h2><p class="muted">按所选日期统计已登记特码；盈利含已结算点水，不含未登记草稿。累计历史金额保留原编辑值。</p><div id="personalSummary"></div>
+                    <div id="personalTotalsEditor" class="personalTotalsEditor" hidden>
+                        <div class="personalTotalsFields">
+                            <label for="personalTotalStake">总下（元）<input id="personalTotalStake" inputmode="decimal"></label>
+                            <label for="personalTotalWater">总点水（按玩法自动）<input id="personalTotalWater" readonly></label>
+                            <label for="personalTotalProfit">总盈亏（含点水 / 元）<input id="personalTotalProfit" inputmode="text"></label>
+                        </div>
+                        <p id="personalTotalsMessage" class="muted" role="status" aria-live="polite"></p>
+                        <p class="muted">填写截至现在的全部累计，保存后新增记录继续累加。</p>
+                        <div class="actions"><button id="personalTotalsSave" class="primary">保存累计</button><button id="personalTotalsCancel">取消</button></div>
+                    </div>
+                </section>
+                <section id="personalRecordsPanel" class="card overview"><h2>每日汇总 · 自己下注</h2><p class="muted">明细默认隐藏，点击日期或“查看”可展开，再次点击可收起；也可直接删除该日记录。与顶部日期同步。</p><div id="personalDays" class="categoryScroll" tabindex="0" role="region" aria-label="自己下注每日汇总，可查看或删除日期记录"></div><section id="personalSelectedDayDetails" class="personalSelectedDay" hidden><div class="personalHeading"><h3 id="personalSelectedDate"></h3><div class="actions"><button id="personalHideDay">收起明细</button><button id="personalDeleteDate" class="dangerButton" disabled>删除该日特码</button><button id="personalUndoDeleteDate" disabled>撤销最近日期删除</button></div></div><div id="personalEntries"></div></section></section>
+                <details class="card overview" id="personalLegacy"><summary>旧版一肖记录（仅留档）</summary><div id="personalLegacyRecords"></div></details>
+                <details class="card overview"><summary>账本管理</summary><div class="actions"><button id="personalResetLedger">清空自己下注统计</button><button id="personalUndoReset">恢复上次清空</button></div><p class="muted">清空包含旧版一肖、连肖及累计补录；清空前自动备份，可恢复上次清空。</p></details>
+            </section>
+        </div>
+    </section>
+        <section id="personalSingleZone" hidden>
+            <div class="personalSplit">
+                <section class="card overview personalHero">
+                    <div class="personalHeading"><h2>一肖下注</h2><span class="personalBadge">一个生肖一注 · 全7码判中</span></div>
+                    <p class="muted">使用顶部所选日期记账，有对应日期的软件完整开奖时自动结算。原有一肖记录会一并显示，按保存的赔率结算。</p>
+                    <label for="personalSinglePool">奖池<select id="personalSinglePool"><option value="newao">新澳</option><option value="oldao">老澳</option><option value="xianggang">香港</option></select></label>
+                    <label for="personalSingleAmount">每肖金额（元）<input id="personalSingleAmount" inputmode="decimal" placeholder="例如100"></label>
+                    <div id="personalSingleAnimals" class="personalLinksAnimals" aria-label="选择独立一肖"></div>
+                    <div id="personalSingleChance" class="personalSingleChance" aria-live="polite"></div>
+                    <div class="actions"><button id="personalSingleToDraft" disabled>加入文字草稿</button></div>
+                    <label for="personalSingleText">一肖文字录入<textarea id="personalSingleText" placeholder="一肖鼠100&#10;平肖虎100&#10;平特肖猴兔各20"></textarea></label>
+                    <div id="personalSinglePreview" aria-live="polite"></div>
+                    <div class="actions"><button id="personalSingleSave" class="primary" disabled>登记所选日期一肖</button><button id="personalSingleClear">清空草稿</button><button id="personalSingleCopy">复制所选日期一肖</button></div>
+                    <p id="personalSingleMessage" role="status" aria-live="polite"></p>
+                    <textarea id="personalSingleCopyText" readonly hidden aria-label="可手动复制的一肖清单"></textarea>
+                    <details><summary>一肖概率与赔付说明</summary><div id="personalSingleRules"></div><p class="muted">理论计算假设49个号码等概率开出7个不重复号码。生肖出现一次或多次均只赔一注；各生肖分别计费、分别判中。多选增加“至少中一个”的机会，也增加总下注；至少中一个不等于整单盈利。上方盈利概率按选中的生肖等额下注计算，分别显示不含及含点水，严格盈利大于0，持平不算盈利。概率计算器未填金额时按每肖100元示例，草稿及实际记录以录入金额为准。历史冷热不代表下一期真实概率变高。</p></details>
+                </section>
+                <section class="results personalRight">
+                    <section class="card overview"><h2>一肖盈亏统计</h2><div id="personalSingleSummary"></div></section>
+                    <section class="card overview"><h2>所选日期一肖明细</h2><div id="personalSingleEntries"></div></section>
+                    <section class="card overview"><h2>每日汇总 · 一肖</h2><div id="personalSingleDays"></div></section>
+                </section>
+            </div>
+            <section class="card overview"><h2>十二生肖 · 理论概率与软件历史</h2><p id="personalSingleHistoryStatus" class="muted"></p><div id="personalSingleHistory"></div></section>
+            <section class="card overview">
+                <h2>一肖选法 · 软件历史逐期回测</h2>
+                <div class="actions"><label for="personalSingleReplayAmount">每期每一肖金额（元）<input id="personalSingleReplayAmount" value="100" inputmode="decimal" style="width:110px"></label><button id="personalSingleReplayReload">重新回测</button></div>
+                <p id="personalSingleReplayStatus" class="muted" role="status"></p><div id="personalSingleReplaySummary"></div><div id="personalSingleReplayTable"></div>
+                <details><summary>查看各方法逐期选肖、命中和含点水盈亏</summary><label for="personalSingleReplayMethod">查看方法<select id="personalSingleReplayMethod"></select></label><div id="personalSingleReplayDetails"></div></details>
+                <p class="muted">共用上方奖池与顶部日期，截止所选日期（包含已保存的当日开奖）。每期只买一个一肖、金额固定，所有方法统一从当年已有60条完整开奖后的下一条开始。冷热按7码是否出现该生肖计数，每期同一肖最多计一次；并列按鼠牛虎兔龙蛇马羊猴鸡狗猪排序。缺期按已有记录计算并提示，不补造缺失结果。先用前70%可回测记录选方法，再看后30%验证；只按训练命中率最高选择，同命中率比较训练含点水盈亏。训练下注不足20期不选方法，验证不足10期标注样本不足。历史更新会重新划分，本次筛选并不代表未来胜率；最新候选只使用截止日之前及当日已知结果。盈亏按1.8／2倍含本金、当年生肖点水1%、其余6%计算，输赢都返，单独回测不写入账本。</p>
+            </section>
+        </section>
+        <section id="personalLinksZone" hidden>
+            <section class="card overview">
+                <h2>六肖复式组合 · 按期号独立回测</h2>
+                <p class="muted">默认反选：输入6个生肖，实际下注十二生肖中剩余的6个，再展开为5连6组、4连15组、3连20组、2连15组和一肖6注。也可切换“按输入六肖”作比较。只保存到独立回测清单，不进入实际下注账本。按指定奖池、年份、期号读取软件历史，全部7码判中；同一肖出现多次只计一次。之前保存的回测保留原选法。</p>
+                <div class="actions"><label for="sixStudyPool">奖池<select id="sixStudyPool"><option value="newao">新澳</option><option value="oldao">老澳</option><option value="xianggang">香港</option></select></label><label for="sixStudyYear">年份<input id="sixStudyYear" type="number" min="2023" max="2200" step="1" style="width:100px"></label><label for="sixStudyIssue">期号<input id="sixStudyIssue" inputmode="numeric" placeholder="例如300" style="width:110px"></label></div>
+                <label for="sixStudyAnimals">6个不同生肖<input id="sixStudyAnimals" placeholder="例如鼠牛虎兔龙蛇，也可用空格、斜线分隔"></label>
+                <label for="sixStudySelectionMode">下注选法<select id="sixStudySelectionMode"><option value="opposite">反选 · 下其余六肖</option><option value="direct">按输入六肖</option></select></label><p id="sixStudySelection" class="muted" aria-live="polite"></p>
+                <div class="actions"><label>5连每组（元）<input id="sixStudyUnit5" value="10" inputmode="decimal" style="width:90px"></label><label>4连每组（元）<input id="sixStudyUnit4" value="10" inputmode="decimal" style="width:90px"></label><label>3连每组（元）<input id="sixStudyUnit3" value="20" inputmode="decimal" style="width:90px"></label><label>2连每组（元）<input id="sixStudyUnit2" value="40" inputmode="decimal" style="width:90px"></label><label>一肖每肖（元）<input id="sixStudyUnit1" value="100" inputmode="decimal" style="width:90px"></label></div>
+                <div class="actions"><button id="sixStudyExample">填入示例</button><button id="sixStudyCalculate">计算本期</button><button id="sixStudySave" class="primary">加入独立统计</button><button id="sixStudyUndo" disabled>撤销最近删除</button></div>
+                <p id="sixStudyMessage" role="status" aria-live="polite"></p><div id="sixStudyPreview"></div>
+                <h3>当前奖池与年份 · 回测累计</h3><div id="sixStudySummary"></div><div id="sixStudyEntries"></div>
+                <details><summary>组合计费与盈亏口径</summary><p class="muted">默认每期：5连6×10＝60，4连15×10＝150，3连20×20＝400，2连15×40＝600，一肖6×100＝600，总下1810元。连肖返水10%；独立一肖按当年生肖1.8倍／返水1%、其余2倍／返水6%计算，连肖带当年生肖时使用对应较低赔率，均含本金。含水盈亏＝中奖返还－下注＋点水。软件尚无对应期号时显示待开奖，待开奖金额不计入盈亏；历史更新或更正后重新计算。</p></details>
+            </section>
+            <div class="personalSplit">
+                <section class="card overview personalHero">
+                    <div class="personalHeading"><h2>连肖下注</h2><span class="personalBadge">2—5连肖 · 按组计费</span></div>
+                    <p class="muted">使用顶部所选日期；按全部7个开奖号码的生肖判中，软件保存对应日期开奖后自动计算。</p>
+                    <label for="personalLinksPool">奖池<select id="personalLinksPool"><option value="newao">新澳</option><option value="oldao">老澳</option><option value="xianggang">香港</option></select></label>
+                    <div class="personalLinkFields"><label for="personalLinksSize">连数<select id="personalLinksSize"><option value="2">2连肖</option><option value="3">3连肖</option><option value="4">4连肖</option><option value="5">5连肖</option></select></label><label for="personalLinksAmount">每组金额（元）<input id="personalLinksAmount" inputmode="decimal" placeholder="例如10"></label></div>
+                    <div id="personalLinksAnimals" class="personalLinksAnimals" aria-label="选择连肖候选生肖"></div>
+                    <p id="personalLinksSelection" class="muted"></p>
+                    <div class="actions"><button id="personalLinksToDraft">加入文字草稿</button></div>
+                    <label for="personalLinksText">连肖文字录入<textarea id="personalLinksText" placeholder="鼠马二肖各10&#10;虎猴鸡三肖各20&#10;龙马拖鸡兔羊牛四肖各10"></textarea></label>
+                    <p class="muted">支持直接录入、复式和拖肖；候选多于连数时按组合展开。每次只录所选奖池，不与特码混录。</p>
+                    <div id="personalLinksPreview" aria-live="polite"></div>
+                    <div class="actions"><button id="personalLinksSave" class="primary" disabled>登记所选日期连肖</button><button id="personalLinksClear">清空草稿</button><button id="personalLinksCopy">复制所选日期连肖</button></div>
+                    <p id="personalLinksMessage" role="status" aria-live="polite"></p>
+                    <textarea id="personalLinksCopyText" aria-label="可手动复制的连肖清单" readonly hidden></textarea>
+                    <details><summary>连肖赔率与点水</summary><div id="personalLinksRules"></div><p class="muted">赔率含本金，全部下注额返10%点水；同组全部生肖出现在7码中才算中，每组只赔一次。盈利包含已结算点水。固定金额记账，不套用特码47倍追亏。</p></details>
+                </section>
+                <section class="results personalRight">
+                    <section class="card overview"><h2>连肖盈亏统计</h2><div id="personalLinksSummary"></div></section>
+                    <section class="card overview"><h2>2—5连肖分项统计</h2><div id="personalLinksBreakdown"></div></section>
+                    <section class="card overview"><h2>所选日期连肖明细</h2><div id="personalLinksEntries"></div></section>
+                    <section class="card overview"><h2>每日汇总 · 连肖</h2><div id="personalLinksDays"></div></section>
+                </section>
+            </div>
+        </section>
+    </section>
+    <div id="receivingPanel" class="layout">
         <section class="entry card">
             <h2>录入文字注单</h2>
             <p class="muted">没写奖池默认新澳；“新 / 新澳 / 新奥”是新澳，“老”是老澳，“香 / 港 / 香港”都是香港。奖池可以和注单同行，如“新奥特35=20”，后续行沿用该奖池。</p>
@@ -27,18 +155,32 @@
             <div class="actions"><button id="fillExample">特码示例</button><button id="fillComboExample">组合示例</button><button id="fillDragExample">拖尾示例</button><button id="saveSlip" class="primary" disabled>确认录入所选日期</button></div>
             <div id="previewMessage" role="status" aria-live="polite"></div>
             <div id="preview"></div><strong id="previewTotal"></strong>
-            <p class="muted">纯号码列表可以连续换行，最后统一写“各金额”，例如两行“03 07”和“08 13各10”会合并为4个特码各10；不能跨空行或奖池标题合并。“0头2头3头各5”按对应特码逐号计费：0头为01～09，2头为20～29，3头为30～39，共29码×5＝145元；与生肖或其他号码重复下注时累加金额。</p>
-            <p class="muted">平码可写“平码09/15各10”或“09/15平码各10”，每个号码分别计费，仅6个平码参与判中；分类合计可写“平20”。“特串”与“特碰”同义，如“特串19拖24各5”。统计中两类特碰合并为“特串（特碰）”，连肖按组合大小分项。</p>
-            <p class="muted">“/”可分隔号码，末尾多一个“/”也可识别，如“09/15/各20”。同一行多条完整注单可用逗号分开，如“09/15各10，平特肖鼠300，09/15/各20，”。“平特肖鼠300”＝“鼠一肖300”，按全部7个开奖号码判中，不拆成鼠号各300。分类合计请另起一行。</p>
-            <p class="muted">“35=20”表示35号各20，“猴虎各数10”同“猴虎各10”；“号码复二中二各4三中三2”中，三中三2表示每组2元。单个“特35=20”优先按注单识别，金额核对请用“特20+15+80=115”或“合计115”。</p>
-            <p class="muted">支持简写：“猪羊—20”＝猪羊对应特码各20；“三中三 12 19 44 —-20”＝该组20元；“平特—兔猪鼠狗—4连—30”＝4连肖各30。末尾长横线（—）或连续短横线（--）可代替“各”，“连”可代替“连肖”。纯数字号码列表请用“各”明确金额，避免与号码分隔符混淆。</p>
-            <p class="muted">普通特码“各10”按号码计费，组合玩法“各10”按组计费。只写“猪马各30”等生肖、不带玩法字样时，展开为对应特码，每个号码30元；明确写一肖、连肖等仍按原玩法。相同号码或组合叠加金额。手写“特 / 三 / 连 / 肖 / 尾”为分类核对（“三”含三中三、二中二、特碰），合计为整单核对，不重复记账。</p>
-            <details><summary>玩法与计费规则</summary><p class="muted">连肖：拖字前全部必带，再从后面选够组合大小；全部7个开奖号码的生肖参与判中。三中三、二中二：仅6个平码参与。特碰均不分方向：每组任一号码开特码、另一个出现在平码就算中；两个都在平码不算。“特碰19拖4尾”是19分别与04/14/24/34/44配对，19不必固定开特码。两批号码相碰仍按两批数量相乘计费，交叉同号不列为有效组合，正反同一组合合并金额。“鼠复特碰各5”先按所选年份展开鼠号，两两组成不重复组合。旧记录也按此规则判中，不改变原下注金额。一肖、尾数：7个号码任一符合就中，同一注不按出现次数重复中奖。号码可用点号、逗号或短横线分隔；金额保留小数点。49号按所选条件参与。仅记账，不提交下注。</p></details>
-            <details><summary>已录入文字注单（查看 / 删除）</summary>
-                <p class="muted">可删除整张注单或其中一条解析明细，确认后统计自动重算。删除记录保留，可按所选日期逐次撤销；刷新后仍可恢复。原始文字仅作留档，统计只计算未删除明细。</p>
-                <button id="undoDelete" disabled>撤销最近删除</button><p id="ledgerActionMessage" role="status" aria-live="polite"></p>
+            <details id="savedSlipsPanel"><summary>已录入文字注单（查看 / 删除）</summary>
+                <p class="muted">勾选整张注单，可批量删除或转移到其他日期；支持全选本日，批量删除可一次撤销。转移保留原文、号码、金额及已保存生肖年份。也可单独删除一条解析明细，确认后统计自动重算。删除记录保留，可按所选日期逐次撤销；刷新后仍可恢复。</p>
+                <p id="savedSlipsCount" class="muted"></p>
+                <div class="actions"><label><input id="selectAllSlips" type="checkbox">全选本日注单</label><span id="selectedSlipsCount" class="muted">已选0张</span><button id="deleteSelectedSlips" class="dangerButton" disabled>删除选中</button><label>转移到日期 <input id="moveSlipsDate" type="date"></label><button id="moveSelectedSlips" disabled>转移选中</button></div>
+                <div class="actions"><button id="clearSavedSlips" class="dangerButton" disabled>清空所选日期全部注单</button><button id="undoDelete" disabled>撤销最近删除</button></div><p id="ledgerActionMessage" role="status" aria-live="polite"></p>
                 <div id="savedSlips"></div>
             </details>
+            <details id="slipInputHelp">
+                <summary>智能录单说明与格式示例（点击展开）</summary>
+            <p class="muted">分类及赔付新口径：“肖 / 一肖”统计除当年生肖外的11肖及0尾，2倍、返水6%；“尾 / 平特尾”统计1—9尾及当年生肖，1.8倍、返水1%。赔率均含本金，输赢都返水；7码判中方式不变。2026年马归尾、猪等其余生肖归肖。“两连马猪/羊猴/牛羊/各100”按三组独立二连肖录入，共300元，不混成复式。</p>
+            <p class="muted">智能分段：以“各金额”分段，先找本段玩法和选号；没写选号就沿用同一行最近的选号，写了新选号就立即替换，不跨行或奖池借用。例如“13-18-20-30-33-45-29-16二中二各3特碰各2”会识别为二中二28组84元、特碰28组56元，合计140元，多金额共享号码时无需补“复”。每段仍独立校验，未知文字、异常金额不会被忽略。</p>
+            <p class="muted">连肖无需写“各”或“复”：三肖、三连、三连肖、3肖等可直接跟金额。候选多于连数自动组合，每组按该金额计费；“牛羊龙虎狗五肖20四肖10三肖10”共1组五连、5组四连、10组三连，合计170元。错误会红字列出行号、原因和原文。</p>
+            <p class="muted">“猴狗龙三友（50）”“猴狗龙三有（50）”都表示这3个生肖的一组3连肖50元，按全部7码判中；未写“各”时必须恰好3个不同生肖。“复特碰20，21，22，23，24各5”与“20-21-22-23-24复特碰各5”相同，5码两两10组共50元，特碰仍不分方向。</p>
+            <p class="muted">二中二、三中三、三中二共用录入格式，支持玩法前后置、复／复式、号码拖码、拖生肖、头尾数候选、括号及多行独立组，同一行可按金额共享选号。二中二每组2码，三中三和三中二每组3码。三中二可写“三中二08-16-32各5”“01-02-03-04复三中二各5”（4组20元）或“19-4拖鼠三中二各10”（2026年3组30元）。标题下每行或每个括号独立成组，末尾可统一写“各5”；不跨空行或奖池借金额。三中二仅6个平码参与：中2个20倍，中3个120倍，不叠加；均含本金，全部下注额返水15%。</p>
+            <p class="muted">“9尾特码各10”按09、19、29、39、49逐号计费，共50元。“9尾各10”先按平特尾10元识别；若按特码展开后才能使整单手写分类合计全部一致，则按特码记录。明写“平特尾”按平特尾处理。重复尾数须有准确的“特”合计，按重复次数追加下注。“9尾碰2尾特碰各2”按两批号码交叉配对，共25组50元，不分方向。0尾只有10、20、30、40四个号码。手写合计支持加法与乘法，如“三2×5×5=50”。</p>
+            <p class="muted">“6/9/尾各10，平特肖狗200，”另写“特100”“肖200”可识别为6尾、9尾的10个特码各10元，加狗一肖200元，共300元。多尾省略“特码”须有准确的“特”分类合计；不写合计时请写“6/9/尾特码各10”，避免与平特尾混淆。</p>
+            <p class="muted">纯号码列表可以连续换行，最后统一写“各金额”，例如两行“03 07”和“08 13各10”会合并为4个特码各10；不能跨空行或奖池标题合并。“0头2头3头各5”按对应特码逐号计费：0头为01～09，2头为20～29，3头为30～39，共29码×5＝145元；与生肖或其他号码重复下注时累加金额。</p>
+            <p class="muted">头数也可作为组合候选，如“1头二中二各2特碰各2”：10～19共10码，两两45组，二中二90元、特碰90元。“0头二中二各2特碰各3”：01～09共9码，两两36组，分别72元、108元。可省略“复”；二中二仍仅看平码，特碰仍须一特一平且不分方向。三中三支持号码拖生肖，如2026年“19-4拖鼠三中三各10”，固定19、04，鼠号展开后排除重复19，组成04-19-07、04-19-31、04-19-43，共3组30元；按所选生肖年份展开，仅6个平码判中。</p>
+            <p class="muted">平码可写“平码09/15各10”或“09/15平码各10”，每个号码分别计费，仅6个平码参与判中；分类合计可写“平20”。“独平”按相同平码规则结算，7倍含本金、返水15%；“2-3-4头独平各200”展开20—49共30码，合计6000元，支持“三200×30=6000”核对，也可使用“平6000”。“2-3-4头”与“2头3头4头”相同。“特串”与“特碰”同义，如“特串19拖24各5”。统计中两类特碰合并为“特串（特碰）”，连肖按组合大小分项。</p>
+            <p class="muted">“/”可分隔号码，末尾多一个“/”也可识别，如“09/15/各20”。同一行多条完整注单可用逗号分开，如“09/15各10，平特肖鼠300，09/15/各20，”。“平特肖鼠100”“平特一肖鼠100”“平肖鼠100”“一肖鼠100”“平鼠100”“鼠一肖100”均为鼠一肖100元；“平特肖鼠虎100”省略“各”仍按鼠、虎各100元，共200元。一肖按全部7个开奖号码判中，不拆成生肖号码逐号计费。分类合计请另起一行。</p>
+            <p class="muted">“平龙100”“平羊150”按平特一肖记录，看全部7码；“单数各5／双数各5”按单／双特码逐号计费。“【43.30.25.02.27】各10”可直接录入；“3中3各10”标题后每个【三号码】独立一组，不会混成复式。同一号码反复出现或生肖与号码重叠时，只有另写准确的“特／特码”分类合计并核对一致，才按追加计费，追加部分单独列出；没写合计仍提示核对，组合候选的重复号仍拒绝。</p>
+            <p class="muted">“35=20”表示35号各20，“猴虎各数10”同“猴虎各10”；“号码复二中二各4三中三2”中，三中三2表示每组2元。单个“特35=20”优先按注单识别，金额核对请用“特20+15+80=115”或“合计115”。</p>
+            <p class="muted">支持简写：“猪羊—20”＝猪羊对应特码各20；“三中三 12 19 44 —-20”＝该组20元；“平特—兔猪鼠狗—4连—30”＝4连肖各30。末尾长横线（—）或连续短横线（--）可代替“各”，“连”可代替“连肖”。纯数字号码列表请用“各”明确金额，避免与号码分隔符混淆。</p>
+            <p class="muted">普通特码“各10”按号码计费，组合玩法“各10”按组计费。只写“猪马各30”等生肖、不带玩法字样时，展开为对应特码，每个号码30元；明确写一肖、连肖等仍按原玩法。相同号码或组合叠加金额。手写“特 / 三 / 连 / 肖 / 尾”为分类核对（“三”含三中三、三中二、二中二、特碰），合计为整单核对，不重复记账。</p>
+            </details>
+            <details><summary>玩法与计费规则</summary><p class="muted">连肖：拖字前全部必带，再从后面选够组合大小；全部7个开奖号码的生肖参与判中。三中三、二中二：仅6个平码参与。特碰均不分方向：每组任一号码开特码、另一个出现在平码就算中；两个都在平码不算。“特碰19拖4尾”是19分别与04/14/24/34/44配对，19不必固定开特码。两批号码相碰仍按两批数量相乘计费，交叉同号不列为有效组合，正反同一组合合并金额。“鼠复特碰各5”先按所选年份展开鼠号，两两组成不重复组合。旧记录也按此规则判中，不改变原下注金额。一肖、尾数：7个号码任一符合就中，同一注不按出现次数重复中奖。号码可用点号、逗号或短横线分隔；金额保留小数点。49号按所选条件参与。仅记账，不提交下注。</p></details>
         </section>
         <section class="results">
             <div class="overview card"><small id="dateTitle"></small><h2>所选日期已录入 <span id="dayTotal">0</span> 元</h2><p id="settlementSummary"></p><div id="financeSummary"></div><p class="muted">收单方净盈亏＝收到下注额－中奖应赔－返水。赔率均含本金，返水按全部下注额计算，无论输赢都返；应赔金额不含另算的返水。正数为你盈利，负数为你亏损。这里按当前规则、所选年份，将所选日期注单对照最近一期，并非该日历史结算；刷新不记入新的收付款。</p>
@@ -46,9 +188,10 @@
                     <ul class="rateRules">
                         <li>特码：47倍，返水4%。</li>
                         <li>三中三：新澳、老澳750倍，香港720倍，返水15%。</li>
+                        <li>三中二：每组3个号码，只看6个平码；中2个20倍，中3个120倍，不叠加，返水15%。</li>
                         <li>二中二：65倍；特串（特碰）：160倍；均返水15%。</li>
-                        <li>平特肖（一肖）：2倍，马1.8倍，均返水6%。</li>
-                        <li>平特尾（尾数）：1.8倍、返水1%；0尾2倍、返水2%。</li>
+                        <li>平特肖（其余11肖＋0尾）：2倍，均返水6%。</li>
+                        <li>平特尾（1—9尾＋当年生肖）：1.8倍，均返水1%。</li>
                         <li>2连肖4倍，带马3.8倍；3连肖10倍，带马9倍。</li>
                         <li>4连肖30倍，带马28倍；5连肖100倍，带马90倍。2至5连肖均返水10%（0.1）。</li>
                         <li>平码：7倍，返水15%，仅6个平码参与。</li>
@@ -58,7 +201,7 @@
             </div>
             <section class="card categoryCard" aria-labelledby="categoryTitle">
                 <div class="categoryHeading"><div><small>按日期 · 按玩法 · 按奖池</small><h2 id="categoryTitle">分类总账</h2></div><span>金额单位：元</span></div>
-                <p class="muted">各奖池独立判中，仅金额合并展示。特碰、三中三、二中二归入“三项合计”，2至5连肖归入“连肖合计”；各子项均已包含在父项内，不重复计入总额。三项分别按原赔率和返水计算后相加。1注指一个号码或组合的一次计费，重复下注会累加；命中下注额是本金，不是奖金。最后一列为你的收单净盈亏。</p>
+                <p class="muted">各奖池独立判中，仅金额合并展示。特碰、三中三、三中二、二中二归入“组合合计”，2至5连肖归入“连肖合计”；各子项均已包含在父项内，不重复计入总额。组合玩法分别按各自赔率和返水计算后相加。1注指一个号码或组合的一次计费，重复下注会累加；命中下注额是本金，不是奖金。最后一列为你的收单净盈亏。</p>
                 <div id="categorySummary" class="categoryScroll" tabindex="0" role="region" aria-label="玩法分类汇总，可横向滚动"></div>
                 <p class="muted">无完整开奖结果的下注额标为“待结果”，不当作未中；有待结果或规则未设时，总应赔及净盈亏显示“待核算”。已知返水无论开奖与否都先计算。下方可展开各奖池的号码、组合及赔率明细。表格可左右滑动。</p>
             </section>
@@ -67,8 +210,39 @@
     </div>
     <footer>记录保存在当前浏览器、当前网址；清理浏览器数据可能丢失，请定期备份。原首页只有分类总额的记录无法还原逐号码明细，不计入这里；已有文字注单首次打开会自动迁入。本页可补记已开奖日期，统计不等同于真实下注凭证。</footer>
 </main>
-<script src="js/bet-slip.js?v=1.13.8"></script>
-<script src="js/bet-stats.js?v=1.13.8"></script>
-<script src="js/bet-statistics-page.js?v=1.13.8"></script>
+<dialog id="receiptDetailsDialog" class="receiptDialog" aria-labelledby="receiptDetailsTitle">
+    <div class="receiptDialogHeader"><h2 id="receiptDetailsTitle">收单明细</h2><div class="receiptDialogActions"><button id="copyReceiptDetailsImage">复制图片</button><button id="closeReceiptDetails" aria-label="关闭收单明细">关闭</button></div></div>
+    <p id="receiptDetailsCopyStatus" class="receiptCopyStatus" role="status" aria-live="polite"></p>
+    <div id="receiptDetailsFinance" class="receiptFinanceSummary"></div>
+    <p id="receiptDetailsHint" class="muted"></p><div id="receiptDetailsContent"></div>
+</dialog>
+<dialog id="receiptSourceDialog" class="receiptDialog receiptSourceDialog" aria-labelledby="receiptSourceTitle">
+    <div class="receiptDialogHeader"><h2 id="receiptSourceTitle">原始录单文字</h2><div class="receiptDialogActions"><button id="copyReceiptSourceImage">复制图片</button><button id="closeReceiptSource" aria-label="关闭原始录单文字">返回明细</button></div></div>
+    <p id="receiptSourceCopyStatus" class="receiptCopyStatus" role="status" aria-live="polite"></p>
+    <p id="receiptSourceMeta" class="muted"></p><pre id="receiptSourceExcerpt"></pre>
+    <div id="receiptSourceHits"></div>
+    <p class="muted">以下为整张原文，高亮行有命中，具体玩法看上方明细。仅标记当前奖池范围的有效记录；已删除或待开奖部分不标中。</p><pre id="receiptSourceText"></pre>
+</dialog>
+<dialog id="receiptImagePreviewDialog" class="receiptDialog" aria-labelledby="receiptImagePreviewTitle">
+    <div class="receiptDialogHeader"><h2 id="receiptImagePreviewTitle">图片预览</h2><button id="closeReceiptImagePreview">关闭预览</button></div>
+    <p class="muted">浏览器未能直接复制。请长按或右键下方图片，选择“复制图片”或保存后发送。</p>
+    <img id="receiptImagePreview" alt="完整收单图片，可长按或右键复制">
+</dialog>
+<script src="js/bet-slip.js?v=1.20.21"></script>
+<script src="js/bet-stats.js?v=1.19.33"></script>
+<script src="js/bet-receipt-details.js?v=1.19.17"></script>
+<script src="js/bet-receipt-image.js?v=1.19.20"></script>
+<script src="js/personal-bets.js?v=1.20.17"></script>
+<script src="js/bet-statistics-page.js?v=1.20.2"></script>
+<script src="js/zodiac-history.js?v=1.19.1"></script>
+<script src="js/category-frequency.js?v=1.19.99"></script>
+<script src="js/personal-special-import.js?v=1.20.0"></script>
+<script src="js/personal-bets-page.js?v=1.20.1"></script>
+<script src="js/personal-links-page.js?v=1.20.17"></script>
+<script src="js/single-zodiac-analysis.js?v=1.20.18"></script>
+<script src="js/personal-singles-page.js?v=1.20.18"></script>
+<script src="js/six-zodiac-study.js?v=1.20.20"></script>
+<script src="js/six-zodiac-study-page.js?v=1.20.20"></script>
+    <script src="js/local-latest-draws.js?v=1.19.56"></script>
 </body>
 </html>

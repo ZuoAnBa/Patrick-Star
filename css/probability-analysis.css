@@ -1,0 +1,256 @@
+#probabilityPanel{
+            color-scheme: light;
+            --bg: #f4f6f1;
+            --card: #ffffff;
+            --text: #1f2a1f;
+            --muted: #667066;
+            --line: #d9dfd5;
+            --green: #537d39;
+            --green-soft: #e8f1e3;
+            --amber: #8a5a00;
+            --amber-soft: #fff4d8;
+            --red: #a43a32;
+            --red-soft: #fdeae8;
+        }
+#probabilityPanel *{ box-sizing: border-box; }
+#probabilityPanel .head-transition-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#probabilityPanel .head-transition-controls span{color:var(--muted);font-size:13px}
+#probabilityPanel .head-transition-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+#probabilityPanel .head-transition-card{padding:14px 8px;border:1px solid var(--line);border-radius:8px;background:var(--green-soft);text-align:center}
+#probabilityPanel .head-transition-card strong{display:block;font-size:25px;color:var(--green);margin:7px 0}
+#probabilityPanel .head-transition-card small{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+#probabilityPanel .head-transition-selected>*{background:var(--green-soft)}
+#probabilityPanel .head-replay-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+#probabilityPanel .head-replay-metric{padding:14px;border:1px solid var(--line);border-radius:8px}
+#probabilityPanel .head-replay-metric span{font-size:13px;color:var(--muted)}
+#probabilityPanel .head-replay-metric strong{display:block;font-size:22px;margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:600px){#probabilityPanel .head-replay-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#probabilityPanel .head-transition-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#probabilityPanel{
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            line-height: 1.55;
+        }
+#probabilityPanel button,#probabilityPanel a{ font: inherit; }
+#probabilityPanel .page{
+            width: min(1120px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 52px;
+        }
+#probabilityPanel .topbar{
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 18px;
+        }
+#probabilityPanel h1,#probabilityPanel h2,#probabilityPanel h3,#probabilityPanel p{ margin-top: 0; }
+#probabilityPanel h1{ margin-bottom: 4px; font-size: clamp(26px, 4vw, 38px); }
+#probabilityPanel h2{ margin-bottom: 12px; font-size: 21px; }
+#probabilityPanel h3{ margin-bottom: 8px; font-size: 17px; }
+#probabilityPanel .subtitle,#probabilityPanel .muted{ color: var(--muted); }
+#probabilityPanel .subtitle{ margin-bottom: 0; }
+#probabilityPanel .back{
+            display: inline-block;
+            flex: 0 0 auto;
+            padding: 8px 13px;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: var(--card);
+            color: var(--text);
+            text-decoration: none;
+        }
+#probabilityPanel .notice{
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            border: 1px solid #e7c66f;
+            border-left: 5px solid #d39a18;
+            border-radius: 8px;
+            background: var(--amber-soft);
+        }
+#probabilityPanel .notice strong{ display: block; margin-bottom: 3px; }
+#probabilityPanel .daily-head{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+#probabilityPanel .daily-head h2{ margin-bottom: 2px; }
+#probabilityPanel .refresh-button{
+            flex: 0 0 auto;
+            padding: 9px 14px;
+            border: 0;
+            border-radius: 7px;
+            background: var(--green);
+            color: #fff;
+            cursor: pointer;
+        }
+#probabilityPanel .refresh-button:disabled{ opacity: .6; cursor: wait; }
+#probabilityPanel .prediction-status{ min-height: 22px; margin: 0; color: var(--muted); font-size: 13px; }
+#probabilityPanel .prediction-status.error{ color: var(--red); }
+#probabilityPanel .prediction-grid{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+#probabilityPanel .prediction-card{ padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfa; }
+#probabilityPanel .prediction-card h3{ display: flex; justify-content: space-between; gap: 8px; }
+#probabilityPanel .prediction-card h3 span{ color: var(--muted); font-size: 12px; font-weight: 400; }
+#probabilityPanel .prediction-numbers{ display: grid; grid-template-columns: repeat(6, minmax(35px, 1fr)); gap: 6px; margin: 12px 0; }
+#probabilityPanel .pick-number{ padding: 5px 2px; border-radius: 6px; text-align: center; }
+#probabilityPanel .pick-number strong{ display: block; font-size: 16px; line-height: 1.25; }
+#probabilityPanel .pick-number small{ display: block; font-size: 10px; }
+#probabilityPanel .wave-red{ background: #fde7e5; color: #9e2e28; }
+#probabilityPanel .wave-green{ background: #e3f2e6; color: #27633a; }
+#probabilityPanel .wave-blue{ background: #e5edfb; color: #28569b; }
+#probabilityPanel .prediction-meta{ margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+#probabilityPanel .prediction-warning{ margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+#probabilityPanel .recovery-grid{ display: grid; grid-template-columns: minmax(230px, .75fr) minmax(0, 1.6fr); gap: 18px; }
+#probabilityPanel .recovery-controls{ display: grid; gap: 12px; align-content: start; }
+#probabilityPanel .result-buttons{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#probabilityPanel .result-button{ min-height: 42px; border: 0; border-radius: 7px; color: #fff; cursor: pointer; }
+#probabilityPanel .result-button.win{ background: var(--green); }
+#probabilityPanel .result-button.loss{ background: var(--red); }
+#probabilityPanel .undo-button{ padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); cursor: pointer; }
+#probabilityPanel .undo-button:disabled{ opacity: .5; cursor: default; }
+#probabilityPanel .recovery-summary{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+#probabilityPanel .recovery-metric{ padding: 12px; border-radius: 8px; background: #f3f5f1; }
+#probabilityPanel .recovery-metric .value{ font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#probabilityPanel .recovery-metric .label{ color: var(--muted); font-size: 12px; }
+#probabilityPanel .recovery-rule{ margin: 12px 0; padding: 11px 13px; background: var(--amber-soft); border-left: 4px solid var(--amber); }
+#probabilityPanel .empty-history{ color: var(--muted); text-align: center; }
+#probabilityPanel .tabs{
+            display: flex;
+            gap: 8px;
+            margin: 18px 0;
+        }
+#probabilityPanel .tab{
+            min-width: 86px;
+            padding: 9px 16px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+        }
+#probabilityPanel .tab.active{
+            border-color: var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+#probabilityPanel .grid{ display: grid; gap: 16px; }
+#probabilityPanel .stats{ grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#probabilityPanel .two{ grid-template-columns: minmax(0, 1.7fr) minmax(270px, 1fr); }
+#probabilityPanel .card{
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+        }
+#probabilityPanel .stat-value{ font-size: 27px; font-weight: 700; line-height: 1.2; }
+#probabilityPanel .stat-label{ margin-top: 6px; color: var(--muted); font-size: 13px; }
+#probabilityPanel .section{ margin-top: 18px; }
+#probabilityPanel .calculator-grid{
+            display: grid;
+            grid-template-columns: minmax(270px, 0.9fr) minmax(0, 1.4fr);
+            gap: 18px;
+        }
+#probabilityPanel .controls{ display: grid; gap: 14px; }
+#probabilityPanel .field{ display: grid; gap: 6px; }
+#probabilityPanel .field label{ color: var(--muted); font-size: 13px; }
+#probabilityPanel .field-line{ display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 10px; align-items: center; }
+#probabilityPanel input[type="range"]{ width: 100%; accent-color: var(--green); }
+#probabilityPanel input[type="number"],#probabilityPanel select{
+            width: 100%;
+            min-height: 38px;
+            padding: 7px 9px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            color: var(--text);
+        }
+#probabilityPanel .quick-row,#probabilityPanel .zodiac-grid{ display: flex; flex-wrap: wrap; gap: 7px; }
+#probabilityPanel .quick,#probabilityPanel .zodiac,#probabilityPanel .clear-zodiac{
+            padding: 7px 10px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+        }
+#probabilityPanel .quick:hover,#probabilityPanel .zodiac:hover,#probabilityPanel .clear-zodiac:hover{ border-color: var(--green); }
+#probabilityPanel .zodiac.selected{ border-color: var(--green); background: var(--green-soft); color: #365525; }
+#probabilityPanel .zodiac-summary{ min-height: 24px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+#probabilityPanel .calc-results{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#probabilityPanel .calc-result{ padding: 13px; border-radius: 8px; background: #f3f5f1; }
+#probabilityPanel .calc-result .value{ font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#probabilityPanel .calc-result .label{ color: var(--muted); font-size: 12px; }
+#probabilityPanel .positive{ color: var(--green); }
+#probabilityPanel .negative{ color: var(--red); }
+#probabilityPanel .calc-explain{ margin: 13px 0 0; padding: 12px; border-left: 4px solid var(--amber); background: var(--amber-soft); }
+#probabilityPanel .candidates{
+            display: grid;
+            grid-template-columns: repeat(12, minmax(54px, 1fr));
+            gap: 8px;
+        }
+#probabilityPanel .candidate{
+            padding: 11px 7px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fbfcfa;
+            text-align: center;
+        }
+#probabilityPanel .candidate .number{ color: var(--green); font-size: 21px; font-weight: 800; }
+#probabilityPanel .candidate .probability{ color: var(--muted); font-size: 12px; }
+#probabilityPanel .chart{ display: grid; gap: 12px; }
+#probabilityPanel .bar-row{ display: grid; grid-template-columns: 104px minmax(130px, 1fr) 58px; gap: 10px; align-items: center; }
+#probabilityPanel .bar-label,#probabilityPanel .bar-value{ font-size: 13px; }
+#probabilityPanel .bar-value{ text-align: right; font-variant-numeric: tabular-nums; }
+#probabilityPanel .track{ position: relative; height: 18px; border-radius: 4px; background: #edf0ea; overflow: hidden; }
+#probabilityPanel .fill{ height: 100%; border-radius: 4px; background: var(--green); }
+#probabilityPanel .baseline{ position: absolute; top: 0; bottom: 0; left: 48.98%; width: 2px; background: #c67b00; }
+#probabilityPanel .legend{ margin: 12px 0 0 114px; color: var(--muted); font-size: 12px; }
+#probabilityPanel .legend-mark{ display: inline-block; width: 14px; height: 2px; margin-right: 5px; background: #c67b00; vertical-align: middle; }
+#probabilityPanel .judgement{
+            padding: 12px;
+            border-radius: 7px;
+            background: var(--red-soft);
+            color: var(--red);
+        }
+#probabilityPanel .note-list{ margin: 14px 0 0; padding-left: 20px; }
+#probabilityPanel .note-list li{ margin: 5px 0; }
+#probabilityPanel .table-wrap{ overflow-x: auto; }
+#probabilityPanel table{ width: 100%; border-collapse: collapse; font-size: 14px; }
+#probabilityPanel th,#probabilityPanel td{ padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+#probabilityPanel th{ background: #f3f5f1; color: #4a554a; }
+#probabilityPanel td.number-cell{ text-align: right; font-variant-numeric: tabular-nums; }
+#probabilityPanel .status{ color: var(--red); }
+#probabilityPanel .budget-box{
+            padding: 14px;
+            border-radius: 8px;
+            background: var(--green-soft);
+        }
+#probabilityPanel .footer-note{ margin: 20px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+@media (max-width: 880px){#probabilityPanel .stats{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#probabilityPanel .two{ grid-template-columns: 1fr; }
+#probabilityPanel .calculator-grid{ grid-template-columns: 1fr; }
+#probabilityPanel .recovery-grid{ grid-template-columns: 1fr; }
+#probabilityPanel .recovery-summary{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#probabilityPanel .prediction-grid{ grid-template-columns: 1fr; }
+#probabilityPanel .prediction-numbers{ grid-template-columns: repeat(8, minmax(35px, 1fr)); }
+#probabilityPanel .candidates{ grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+
+        }
+@media (max-width: 520px){#probabilityPanel .page{ width: min(100% - 20px, 1120px); padding-top: 18px; }
+#probabilityPanel .topbar{ display: block; }
+#probabilityPanel .daily-head{ align-items: flex-start; }
+#probabilityPanel .back{ margin-top: 12px; }
+#probabilityPanel .stats{ grid-template-columns: 1fr 1fr; }
+#probabilityPanel .card{ padding: 14px; }
+#probabilityPanel .calc-results{ grid-template-columns: 1fr 1fr; }
+#probabilityPanel .recovery-summary{ grid-template-columns: 1fr 1fr; }
+#probabilityPanel .prediction-numbers{ grid-template-columns: repeat(6, minmax(35px, 1fr)); }
+#probabilityPanel .candidates{ grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+#probabilityPanel .bar-row{ grid-template-columns: 88px minmax(90px, 1fr) 52px; gap: 7px; }
+#probabilityPanel .legend{ margin-left: 95px; }
+
+        }

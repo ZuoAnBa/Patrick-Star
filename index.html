@@ -354,6 +354,13 @@
             background: #f9f9f9;
         }
 
+        .historyAudit { margin:8px 12px 12px; padding:10px 14px; border:1px solid; border-radius:8px; font-size:13px; line-height:1.7; }
+        .historyAudit strong { display:block; }
+        .historyAudit small { color:#53657b; }
+        .historyAudit details { margin-top:6px; }
+        .historyAudit ul { max-height:240px; overflow:auto; margin:8px 0; padding-left:22px; }
+        .auditOk { background:#eef8f0; border-color:#badcc4; color:#27613e; }
+        .auditWarning { background:#fff7e9; border-color:#e6c586; color:#89531b; }
         #resultTable {
             border-collapse: collapse;
             margin: 10px 0;
@@ -398,17 +405,17 @@
                 <button id="btnXianggang">香港</button>
                 <button id="btnUpdataHistroy">更新</button>
                 <button id="btnExportHistory">导出历史</button>
-                <a id="probabilityEntry" class="analysisLink" href="probability-analysis.html" target="_blank" rel="noopener" hidden>概率统计</a>
                 <a id="betStatsEntry" class="analysisLink" href="bet-statistics.html" target="_blank" rel="noopener" hidden>注单统计</a>
                 <div id="loadingHistroy" class="loading" style="display: none;">
                 <div class="spinner"></div>
                 <span>正在更新历史开奖...</span>
                 </div>
-                <span id="versionBadge" class="versionBadge" title="双击显示概率统计和注单统计">v1.13.8</span>
+                <span id="versionBadge" class="versionBadge" title="双击显示注单统计；分析工具在自己下注中">v1.20.21</span>
             </div>
         </div>
     </div>
 
+    <section id="newaoAudit" class="historyAudit" role="status" aria-live="polite"><strong id="newaoAuditTitle">正在检查新澳历史…</strong><small id="newaoAuditMeta"></small><details id="newaoAuditDetails" hidden></details></section>
     <!-- 左右布局 -->
     <div class="container mainLayout">
 
@@ -867,7 +874,8 @@
     </div>
 
 
-    <script src="js/bet-stats.js?v=1.13.8"></script>
+    <script src="js/bet-slip.js?v=1.20.21"></script>
+    <script src="js/bet-stats.js?v=1.19.33"></script>
     <script>
 
         const record = {
@@ -948,7 +956,6 @@
         }
 
         function showProbabilityEntry() {
-            document.getElementById("probabilityEntry").hidden = false;
             document.getElementById("betStatsEntry").hidden = false;
         }
 
@@ -1576,6 +1583,7 @@
         window.addEventListener("DOMContentLoaded", () => {
 
             document.getElementById("btn").onclick = async () => {
+                const bridgeMode = new URLSearchParams(location.search).get('lotteryBridge') === '1' && window.parent !== window;
                 loading.style.display = "flex";
                 const fetchErrors = [];
                 // 1. 先清空所有高亮
@@ -1627,7 +1635,9 @@
 
                 calcWinAndProfit()
                 loading.style.display = "none";
-                if (fetchErrors.length > 0) {
+                if (bridgeMode) {
+                    window.parent.postMessage({type:'numtonum-main-draw-complete',errors:fetchErrors},location.origin);
+                } else if (fetchErrors.length > 0) {
                     alert("部分开奖数据获取失败：\n" + fetchErrors.join("\n"));
                 }
             };
@@ -1743,6 +1753,7 @@
                 console.log("已存在，跳过:", record.issue);
             }
             localStorage.setItem("Histroymodule", JSON.stringify(Histroymodule));
+            window.dispatchEvent(new Event('newao-history-updated'));
             console.log("数据已经自动保存");
         }
         // ================================
@@ -1907,6 +1918,7 @@
         // 关闭页面：自动保存所有数据
         // =============================================
         window.addEventListener("beforeunload", () => {
+            if (new URLSearchParams(location.search).get('lotteryBridge') === '1') return;
             // 保存历史
             try {
                 localStorage.setItem("Histroymodule", JSON.stringify(Histroymodule));
@@ -1930,6 +1942,7 @@
             historySaveTimer = setTimeout(() => {
                 try {
                     localStorage.setItem("Histroymodule", JSON.stringify(Histroymodule));
+                    window.dispatchEvent(new Event('newao-history-updated'));
                     console.log("Histroymodule 自动保存");
                 } catch (e) {
                     console.error("保存失败:", e);
@@ -2921,5 +2934,7 @@
         }
 
     </script>
+    <script src="js/newao-history-audit.js?v=1.19.78"></script>
+    <script src="js/newao-history-audit-page.js?v=1.19.78"></script>
 </body>
 </html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>概率统计与分段开出率</title><link rel="stylesheet" href="css/probability-analysis.css?v=1.20.13">
+<style>body{font:14px system-ui,sans-serif;background:#f4f7fb;color:#20344b;margin:0;padding:20px}main{max-width:1450px;margin:auto}h1{font-size:24px}nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#245e9d}.card{background:white;padding:18px;border:1px solid #dce4ef;border-radius:10px;margin:18px 0}select{font:inherit;padding:8px;min-width:150px}.scroll{overflow:auto;max-height:70vh}table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 14px;border-bottom:1px solid #e0e7ef;text-align:right;white-space:nowrap;background:white}thead th{position:sticky;top:0;background:#edf3fb;z-index:2}th:first-child{position:sticky;left:0;text-align:left;z-index:1}thead th:first-child{z-index:3}small{display:block;color:#62758a;font-weight:normal;font-size:12px}p{line-height:1.8}.error{color:#b42f31}button{padding:8px;font:inherit}.analysisTabs{padding:10px 0;gap:10px}.analysisTabs button{border:1px solid #bccbdb;border-radius:7px;background:white;color:#245e9d;padding:10px 20px}.analysisTabs button[aria-pressed="true"]{background:#245e9d;color:white}[hidden]{display:none!important}</style></head>
+<body><main><nav><a href="bet-statistics.html#personal">返回自己下注</a><a href="index.html">返回首页</a></nav><h1>概率统计与分段开出率</h1><p>共用软件历史数据；切换奖池、年份后重新计算。</p>
+<section class="card"><label>奖池 <select id="pool"><option value="newao">新澳</option><option value="oldao">老澳</option><option value="xianggang">香港</option></select></label> <label>年份 <select id="year"></select></label> <button id="reload">重新读取软件历史</button><p id="status" role="status">正在读取…</p></section>
+
+<nav class="analysisTabs" aria-label="统计页面"><button id="showProbability" type="button" aria-pressed="false">概率统计</button><button id="showFrequency" type="button" aria-pressed="true">分段开出率 / 收益回测</button></nav>
+<section id="probabilityPanel" hidden>
+        <div class="notice"><strong>统一使用软件历史</strong>与分段开出率共用上方奖池和年份。号码排序、频率及回测随软件历史更新，历史频率不等于下一期真实概率。</div>
+
+        <section class="card section" id="specialHeadSection">
+            <h2>特码头数 · 上期开出后，下期开哪头</h2>
+            <div class="head-transition-controls"><label for="previousSpecialHead">上期特码头数</label><select id="previousSpecialHead"><option value="0">0头（01—09）</option><option value="1">1头（10—19）</option><option value="2">2头（20—29）</option><option value="3">3头（30—39）</option><option value="4">4头（40—49）</option></select><span id="specialHeadLatest"></span></div>
+            <p id="specialHeadSummary" role="status"></p>
+            <div id="specialHeadCards" class="head-transition-cards"></div>
+            <details><summary>查看全部头数转移表</summary><div id="specialHeadTable" class="table-wrap"></div></details>
+            <p class="muted">仅统计上方所选奖池、所选年份的软件历史，按相邻期号配对，缺期不跨越、跨年不配对。每项比例＝“上期开所选头且下期开该头的次数”÷“上期开所选头且已有下期开奖的次数”。最新一期尚无下期开奖，不计入分母。0头有9码，随机理论占比18.37%；其余每头10码，各20.41%。这里显示历史条件开出率，不代表下一期真实概率。</p>
+        </section>
+
+        <section class="card section" id="headReplaySection">
+            <h2>头数高低概率 · 升退档 / 固定20元盈亏对比</h2>
+            <p>每期根据上期开出的特码头数，用当时已有的同年历史，分别回测选择下期开出率最高或最低的2个、3个头；并列按0→4头排序。低概率允许选择历史上暂未出现过的转移方向（0%）。没有对应转移样本时先观察，缺期不下注。升退档：五个头独立从每号20元起步，未中升一档、命中退一档，未入选时保留档位，最高每号200元、不翻倍。固定20元：每期所选头全部号码各20元，输赢均保持20元。八种组合分别计算。0头按9码计费，其余每头10码；固定20元选两头总下380或400元，选三头总下580或600元。47倍返还含本金，全部下注额计4%点水。</p>
+            <div id="headReplayComparison" class="table-wrap"></div>
+            <p><label for="headReplayHeadCount">选头数量 <select id="headReplayHeadCount"><option value="2">选两个头</option><option value="3">选三个头</option></select></label> <label for="headReplayStrategy">查看明细 <select id="headReplayStrategy"><option value="high">概率最高</option><option value="low">概率最低</option></select></label> <label for="headReplayStakeMode">金额方式 <select id="headReplayStakeMode"><option value="ladder">独立升退档 · 最高200元</option><option value="fixed">每期每号固定20元</option></select></label></p>
+            <p id="headReplaySummary" role="status"></p>
+            <div id="headReplayMetrics" class="head-replay-metrics"></div>
+            <div id="headReplayHeads" class="table-wrap"></div>
+            <details><summary>查看逐期选头、金额与盈亏</summary><div id="headReplayDetails" class="scroll"></div></details>
+            <details><summary>查看固定金额档位</summary><p id="headReplayLevels"></p></details>
+        </section>
+
+        <section class="card section" id="headWindowSection">
+            <h2>头数窗口研究 · 先选方法，再验证</h2>
+            <p>统一每期每号20元，对比全年累计、近30／60／120期，高／低概率，以及选两头／三头，共16种组合。按已保存记录的期号顺序，前70%为训练段，后30%为验证段。只在训练段下注至少20期的组合中，选择含4%点水盈亏最高的一种；并列按表中原顺序。验证段结果不参与选方法。</p>
+            <p id="headWindowSummary" role="status"></p>
+            <div id="headWindowValidation" class="table-wrap"></div>
+            <details><summary>查看16种组合的训练段成绩</summary><div id="headWindowTrain" class="table-wrap"></div></details>
+            <details><summary>查看入选方法的验证段逐期明细</summary><div id="headWindowDetails" class="scroll"></div></details>
+            <p class="muted">近N期指本期之前N个期号范围，只有范围内首尾均存在且期号相邻的开奖才组成转移；起始历史不足N期时使用已有样本，不跨缺期或年份。验证中可以在每期结束后更新频率，但不重选窗口、高低方向或头数数量。命中率旁的随机基准按实际覆盖号码数计算。最长连续未中仅计实际下注期；最大回撤按不含点水的累计盈亏计算。少于30条历史时不筛选，验证下注不足10期时提示样本不足。每次软件历史更新会重新进行70/30划分，这是一项历史检验，不能据此认定未来稳定盈利。</p>
+        </section>
+
+        <section class="card section" style="margin-top:0">
+            <div class="daily-head">
+                <div>
+                    <h2>三奖池 · 历史24码排序</h2>
+                    <p class="prediction-status" id="predictionStatus">正在读取最新历史数据……</p>
+                </div>
+                <button type="button" class="refresh-button" id="refreshPrediction">重新读取软件历史</button>
+            </div>
+            <div class="prediction-grid" id="predictionGrid">
+                <div class="prediction-card">新澳计算中……</div>
+                <div class="prediction-card">老澳计算中……</div>
+                <div class="prediction-card">香港计算中……</div>
+            </div>
+            <p class="prediction-warning">24个不同号码的随机理论覆盖率为48.98%。下方排序每天随最新开奖更新，但不代表真实胜率一定高于48.98%，也不应通过倍投追损。</p>
+        </section>
+
+        <details class="card section"><summary>原24码阶梯记录（独立留档）</summary>
+            <h2>24码阶梯下注记录</h2>
+            <p class="muted">按你的规则：每码20元起步；未中升一级，下一次命中可补回上一期损失；命中后降一级。三个奖池分别保存，互不混用。</p>
+            <div class="recovery-grid">
+                <div class="recovery-controls">
+                    <div class="field">
+                        <label for="recoveryPool">当前奖池</label>
+                        <select id="recoveryPool">
+                            <option value="新澳">新澳</option>
+                            <option value="老澳">老澳</option>
+                            <option value="香港">香港</option>
+                        </select>
+                    </div>
+                    <div class="result-buttons">
+                        <button type="button" class="result-button win" id="recordWin">本期命中</button>
+                        <button type="button" class="result-button loss" id="recordLoss">本期未中</button>
+                    </div>
+                    <button type="button" class="undo-button" id="undoRecovery">撤销最后一条</button>
+                    <p class="muted" style="margin:0">每次开奖后只记录一次。记录会保存在本机浏览器中。</p>
+                </div>
+                <div>
+                    <div class="recovery-summary" aria-live="polite">
+                        <div class="recovery-metric"><div class="value" id="recoveryLevel"></div><div class="label">下一期档位</div></div>
+                        <div class="recovery-metric"><div class="value" id="recoveryStake"></div><div class="label">下一期每码</div></div>
+                        <div class="recovery-metric"><div class="value" id="recoveryTotal"></div><div class="label">下一期总下注</div></div>
+                        <div class="recovery-metric"><div class="value positive" id="recoveryHitProfit"></div><div class="label">下一期命中净赚</div></div>
+                        <div class="recovery-metric"><div class="value" id="recoveryCumulative"></div><div class="label">累计盈亏</div></div>
+                    </div>
+                    <div class="recovery-rule" id="recoveryRule"></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>记录时间</th><th>结果</th><th>档位</th><th>每码</th><th>总下注</th><th>本期盈亏</th></tr></thead>
+                            <tbody id="recoveryRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <p class="prediction-warning">这套规则只能让下一次命中补回上一期损失，不能保证补回全部累计亏损，也不会改变1赔47的负期望。24码未中概率仍为25/49，即51.02%。</p>
+        </details>
+
+
+        <section class="grid stats" aria-label="主要统计">
+            <div class="card"><div class="stat-value" id="sample"></div><div class="stat-label">截至所选年份累计样本（期）</div></div>
+            <div class="card"><div class="stat-value">2.04%</div><div class="stat-label">单个号码理论概率（1/49）</div></div>
+            <div class="card"><div class="stat-value" id="chiP"></div><div class="stat-label">累计号码均匀性检验 p 值（小样本近似不稳）</div></div>
+            <div class="card"><div class="stat-value" id="logLoss"></div><div class="stat-label">长期频率模型相对随机的损失（越低越好）</div></div>
+        </section>
+
+        <section class="card section">
+            <h2>多号码盈利概率计算器</h2>
+            <p class="muted">默认按“每个号码下注同样金额、中奖总返还 47 倍（含该号码本金）”计算。若平台写的是净赢 47 倍，请切换赔率解释。</p>
+            <div class="calculator-grid">
+                <div class="controls">
+                    <div class="field">
+                        <label for="numberCount">本期覆盖号码数：<strong id="numberCountText">10</strong> 个</label>
+                        <div class="field-line">
+                            <input id="numberCount" type="range" min="1" max="49" value="10">
+                            <input id="numberCountInput" type="number" min="1" max="49" value="10" aria-label="覆盖号码数">
+                        </div>
+                        <div class="quick-row" aria-label="常用号码数量">
+                            <button class="quick" type="button" data-count="1">1个</button>
+                            <button class="quick" type="button" data-count="4">1个四码生肖</button>
+                            <button class="quick" type="button" data-count="5">1个五码生肖</button>
+                            <button class="quick" type="button" data-count="10">10个</button>
+                            <button class="quick" type="button" data-count="45">45个号码</button>
+                            <button class="quick" type="button" data-count="46">最高单期盈利率</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="stakePerNumber">每个号码下注金额（元）</label>
+                        <input id="stakePerNumber" type="number" min="0.01" step="0.01" value="1">
+                    </div>
+                    <div class="field">
+                        <label for="payoutMode">“1赔47”的解释</label>
+                        <select id="payoutMode">
+                            <option value="gross">中奖总返 47 倍（含本金）</option>
+                            <option value="net">净赢 47 倍，另退本金</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <div class="calc-results" aria-live="polite">
+                        <div class="calc-result"><div class="value" id="profitProbability"></div><div class="label">本期真正盈利概率</div></div>
+                        <div class="calc-result"><div class="value" id="totalStake"></div><div class="label">本期总下注</div></div>
+                        <div class="calc-result"><div class="value positive" id="hitProfit"></div><div class="label">覆盖号码开出时净盈亏</div></div>
+                        <div class="calc-result"><div class="value negative" id="missLoss"></div><div class="label">未覆盖号码开出时净盈亏</div></div>
+                        <div class="calc-result"><div class="value negative" id="expectedProfit"></div><div class="label">每期数学期望</div></div>
+                        <div class="calc-result"><div class="value negative" id="lossRate"></div><div class="label">长期理论亏损率</div></div>
+                    </div>
+                    <div class="calc-explain" id="calcExplain"></div>
+                </div>
+            </div>
+
+            <h3 id="zodiacYearLabel" style="margin-top:20px">按所选年份生肖选择号码</h3>
+            <p class="muted">这里把生肖当作一组固定号码，仍按每个号码 1赔47 计算；如果平台的“生肖下注”有单独赔率，本计算不适用。</p>
+            <div class="zodiac-grid" id="zodiacGrid"></div>
+            <p class="zodiac-summary" id="zodiacSummary">尚未选择生肖。</p>
+        </section>
+
+        <section class="card section">
+            <h2><span id="poolName"></span>：下一期24码长期频率候选</h2>
+            <p class="muted">按长期频率加平滑后排序。数字下方是历史频率经平滑后的估计值；没有历史时不展示候选，不是已验证的下一期中奖率。</p>
+            <div class="candidates" id="candidates"></div>
+        </section>
+
+        <section class="grid two section">
+            <div class="card">
+                <h2 id="backtestYearLabel">所选年份24个特码策略逐期回测</h2>
+                <div class="chart" id="chart"></div>
+                <div class="legend"><span class="legend-mark"></span>随机选择24个特码的理论基准：48.98%</div>
+            </div>
+            <div class="card">
+                <h2><span id="judgePool"></span>判断</h2>
+                <p class="muted" id="range"></p>
+                <div class="judgement">按所选年份重新回测；即使出现较高历史命中率，也需独立样本验证。</div>
+                <ul class="note-list" id="categoryNotes"></ul>
+                <p class="muted" id="intervalNote" style="margin-top:14px;margin-bottom:0"></p>
+            </div>
+        </section>
+
+        <section class="card section">
+            <h2>回测明细</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>策略</th><th>所选年份命中</th><th>命中率</th><th>高于随机的 p 值</th><th>判断</th></tr></thead>
+                    <tbody id="backtestRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="grid two section">
+            <div class="card">
+                <h2>年度热号稳定性</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>相邻年份</th><th>频率秩相关</th><th>判断</th></tr></thead>
+                        <tbody id="correlationRows"></tbody>
+                    </table>
+                </div>
+                <p class="muted" style="margin:12px 0 0">频率秩相关只描述所选历史年份，末年可能尚未结束，不能据此推断下期热号。</p>
+            </div>
+            <div class="card">
+                <h2>下注参考</h2>
+                <div class="budget-box">
+                    三个奖池必须分别记账。不要倍投或追损；若仍要测试，只做固定小额、每个号码等额，每期风险不超过可承受娱乐预算的 1%，达到预设亏损上限即停止。
+                </div>
+                <p class="muted" style="margin:14px 0 0">上方策略回测比较每期24个特码的命中率，未将点水计入；分段收益回测在另一页签中查看。</p>
+            </div>
+        </section>
+
+        <p class="footer-note">分析来源：当前浏览器中软件保存的历史，主页面历史优先；不另外请求开奖网站，不使用固定统计快照。</p>
+</section>
+<section id="frequencyPanel">
+<section class="card"><h2>按奖池自动分段</h2><p>香港每34期，新澳和老澳每91期；首段按当年理论49%方向，第二段取前段低开出率，后续按前两段连线自动选择方向，按档位追亏，统计分段与累计收益及每号最高金额。</p><a href="manual-segment.html" style="display:inline-block;padding:10px 18px;background:#245e9d;color:white;border-radius:6px;text-decoration:none">打开按奖池自动收益汇总</a></section><p>按所选年份的实际期号从前往后统计各条件开出次数与占比，不按最新倒数。不是盈利率，也不是下一期预测。</p>
+<section class="card"><h2>分段开出率</h2><label>分段 <input id="step" type="number" min="1" max="500" step="1" value="100" style="width:100px"> 期（1—500）</label> <label><input type="checkbox" id="opposites"> 展开相对项（小、双、野兽、合小、合双）</label><p>第1—100、第101—200、第201—300……按实际期号划段，年份独立；不足或缺期按实际条数计算，不用后面的期号补齐。横向滑动查看更早历史。</p><button id="copyFrequencyImage">复制统计图片</button><span id="frequencyImageStatus" role="status"></span><div id="hundred" class="scroll"></div><details id="frequencyImageFallback" hidden><summary>图片预览（可长按或右键复制）</summary><img id="frequencyImagePreview" alt="当前奖池完整分段开出率统计图片" style="max-width:100%;height:auto"></details></section>
+<section class="card"><h2>回测截止设置</h2><label>截止到第 <input id="stopIssue" type="number" min="1" max="10000" step="1" value="300" style="width:100px"> 期（包含该期）</label><p>只影响下方收益回测和间隔排名，不改变原始开出率表。默认第300期；软件历史不足时只算已有开奖，不补造记录。五类项目：大小、单双、家禽野兽、合数大小、合数单双；波色不参与下注模拟。</p></section><section class="card"><h2>间隔收益对比 · 不含点水</h2><label>最小间隔 <input id="compareMin" type="number" min="1" max="500" step="1" value="10" style="width:90px"></label> <label>最大间隔 <input id="compareMax" type="number" min="1" max="500" step="1" value="150" style="width:90px"></label> <button id="compareIntervals">比较间隔收益</button><p>只读取当前奖池、当前年份的软件历史，每次间隔增加1期，按五类项目的不含点水累计盈亏排名。沿用每号20元、不中升档、中退一档、每5档翻倍、新段清档的规则。</p><p>各间隔的首段用于观察，因此实际下注起点和期数不同；缺期会跳过对应区间。最后一段按已有开奖统计。此排名是同一批历史上的参数筛选，不是独立验证，更不保证未来盈利。金额过大无法精确统计或没有足够历史的间隔，会单独列出，不纳入排名。</p><p id="compareStatus" role="status"></p><div id="compareResult" class="scroll"></div></section><section class="card"><h2>上一段选方向 · 下一段独立追亏收益</h2><p>五类各选上一完整段开出次数最多的一项；同次数按界面顺序固定选择。第一段只观察。每号最低20元；上一期未中时只追回上一期总下注额，不叠加更早亏损；普通升档：下期每号＝向上取整（本期总下注额÷（47−号码数）），且不少于20元。初始20元为第1档；每5档翻一次：进入第6、11、16……档时，先将本期总下注额乘2再除（47−号码数），最后向上取整。以大25码为例：20→23→27→31→36→82→94。翻倍按档位，不按日历或累计下注次数；命中退档后重新升到翻倍档仍使用该档规则。命中后只退回上一档金额，不直接回20；连续命中逐档回退，最低20。例如20未中→23未中→27命中→23再中→20；退档后未中按该期总下重新计算下一档。追亏不计点水，新分段重置追亏链、旧亏损保留。所有赔率47倍含本金，特码点水4%；仅回测，不写入个人账本。上一段缺期则不模拟下一段。</p><p id="simulationSummary"></p><h3>项目分段盈亏总表</h3><label>统计口径 <select id="simulationMode"><option value="profit">不含点水</option><option value="net">含4%点水</option></select></label><p>当前奖池、当前年份、所选分段方式；红色亏损、绿色盈利。每个项目独立统计，累计包含各段结束时留下的亏损。缺少完整上一段而跳过的区间不计入回测。</p><div id="simulationOverview" class="scroll"></div><details><summary>展开各段明细与逐期金额</summary><div id="simulationTable" class="scroll"></div></details></section><details class="card"><summary>分类、数据来源及注意事项</summary><p>大25—49、小01—24；单双按号码奇偶；合大为位数和≥7，合小≤6；合单、合双按位数和奇偶。49参与分类，不作和局剔除。</p><p>家禽为牛马羊鸡狗猪，野兽为鼠虎兔龙蛇猴。生肖按每期开奖所属年份换算。波色与主页面一致。理论基准列按所选年份49码等概率计算。</p><p>来源：当前浏览器中软件已保存的历史数据（主页面历史优先，合并软件生肖历史缓存）。本页面不请求开奖网站、不请求代理、不使用固定快照。切换回本页或软件历史变化时重新统计；未在软件中保存的数据不凭空补齐。</p><p>波色理论占比约33%，大小约50%，不能直接比较高低。历史偏热不代表下一期更容易开出；不同奖池的100期覆盖日历时间不同。</p></details></section></main><script src="js/bet-slip.js?v=1.19.90"></script><script src="js/bet-stats.js?v=1.19.33"></script><script src="js/zodiac-history.js?v=1.19.1"></script><script src="js/category-frequency.js?v=1.19.74"></script><script src="js/bet-receipt-image.js?v=1.19.20"></script><script src="js/category-frequency-image.js?v=1.19.62"></script><script src="js/category-frequency-page.js?v=1.19.62"></script><script src="js/probability-stats.js?v=1.20.13"></script><script src="js/probability-analysis-page.js?v=1.20.13"></script><script src="js/analysis-tabs.js?v=1.19.77"></script></body></html>

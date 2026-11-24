@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>二中二 · 逐期回测</title>
+    <link rel="stylesheet" href="css/double-hit-replay.css?v=1.19.14">
+</head>
+<body>
+<header><div><small>NUM TO NUM · 独立历史模拟</small><h1>二中二逐期回测</h1></div><nav><a href="bet-statistics.html#personal">返回自己下注</a><a href="index.html">返回首页</a></nav></header>
+<main>
+    <section class="card controls" aria-label="回测设置">
+        <label>奖池<select id="replayPool"><option value="newao">新澳</option><option value="oldao">老澳</option><option value="xianggang">香港</option></select></label>
+        <label>年份<select id="replayYear"></select></label>
+        <label class="wide">选号方法<select id="replayRule"></select></label>
+        <label>金额规则<select id="replayMoney"><option value="updown">没中＋1，中任意一组－1，最低1元</option><option value="fixed">固定每组1元（对照）</option></select></label>
+        <label class="wide">统计起始期<select id="replayStart"></select></label>
+        <div class="actions"><button id="replayRestart" class="primary" disabled>从所选期重新开始</button><button id="replayRefresh">更新本奖池历史</button></div>
+        <label class="import">或导入历史CSV<input id="replayImport" type="file" accept=".csv,text/csv"></label>
+    </section>
+    <p id="replayStatus" role="status" aria-live="polite">正在读取内置历史与首页缓存…</p>
+    <p id="replayHistory" class="muted"></p>
+    <section class="card">
+        <div class="heading"><div><small>先生成，再揭晓，不提前用答案选号</small><h2 id="replayTitle">请选择起始期</h2></div><span id="replayProgress"></span></div>
+        <p id="replayScope" class="muted"></p>
+        <div class="actions"><button id="replayPredict" class="primary" disabled>生成起始期预测</button><button id="replaySettle" disabled>揭晓本期开奖并结算</button></div>
+        <div id="replayPrediction" hidden><p id="replayBasis"></p><div id="replayPicks" class="numbers"></div><p id="replayStake"></p></div>
+        <div id="replayResult" hidden><h3 id="replayResultTitle"></h3><div id="replayDraw" class="draw"></div><p id="replayResultText"></p></div>
+        <p id="replayEmpty" class="muted">点击生成预测时，只读取目标期之前的历史；揭晓后，结果才计入下方统计。</p>
+    </section>
+    <section class="metrics" id="replayMetrics" aria-label="已结算回测汇总"></section>
+    <section class="card"><h2>逐期结算记录</h2><p class="muted">仅统计已经点击结算的期数，不是自动下注。点“查看”可核对当时的20码及命中号码。</p><div class="tableScroll"><table><caption id="replayCaption">还没有结算记录</caption><thead><tr><th>期号 / 日期</th><th>每组</th><th>选中平码</th><th>中组数</th><th>下注</th><th>返还含本金</th><th>本期盈亏</th><th>累计盈亏</th><th>下期每组</th><th>明细</th></tr></thead><tbody id="replayRows"></tbody></table></div></section>
+    <details class="card"><summary>规则、数据口径与风险</summary><p>每期20个不同号码，全复式二中二190组。只看6个平码，特码不参与；中k个所选号就中k×(k−1)÷2组，每组65倍含本金，不计返水。首次每组1元；中任意一组，下期减1元（最低1元），即使本期仍亏也减；完全不中则加1元。不按累计回本重置，不停止。</p><p>42种策略使用此前5、10、20、30、60、90条完整记录，频数相同时按号码从小到大；“上期6码”不含特码。为与研究口径一致，所有策略最早从所选年份第91条可用记录开始，前90条预热。缺期时按现有记录计算，不虚构缺失期，请核对起点和历史范围。</p><p>默认新澳2026年第091期、近30期冷20码。选择不同起点会改变加减金额路径。预测只表示历史排序选出的号码，不是真实中奖率或盈利保证。回测与真实账本完全独立，仅保存本页模拟进度；更新数据不会修改已开始回放的历史快照，需重新开始才采用新数据。</p></details>
+    <footer>v1.19.14 · 仅作历史模拟，不会登记真实下注或提交订单。单注负期望不会因加减金额而消失。</footer>
+</main>
+<dialog id="replayDialog"><div class="heading"><h2 id="replayDetailTitle"></h2><button id="replayDetailClose">关闭</button></div><div id="replayDetailBody"></div></dialog>
+<script src="js/bet-slip.js?v=1.19.5"></script><script src="js/bet-stats.js?v=1.16.0"></script><script src="js/zodiac-history.js?v=1.19.1"></script><script src="js/double-hit-replay.js?v=1.19.14"></script><script src="js/double-hit-replay-page.js?v=1.19.14"></script>
+</body></html>

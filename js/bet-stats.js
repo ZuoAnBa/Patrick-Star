@@ -1,5 +1,7 @@
 (function (root) {
     'use strict';
+    const Slip = typeof module !== 'undefined' && module.exports ? require('./bet-slip.js') : root.BetSlip;
+    const accountCategory = (type,values,year) => Slip.accountCategory(type,values,year);
     const pools = { newao: '新澳', oldao: '老澳', xianggang: '香港' };
     const ledgerKey = 'numToNum-text-ledger-v2';
     const drawKey = 'numToNum-draws-v1';
@@ -57,6 +59,7 @@
         if (type === 'special') return group[0] === special;
         if (type === 'regular') return regular.includes(group[0]);
         if (type === 'triple' || type === 'double') return group.every(n => regular.includes(n));
+        if (type === 'tripleTwo') return group.filter(n => regular.includes(n)).length >= 2;
         if (type === 'specialPair' || type === 'specialPairAny') return group[0] !== group[1] && ((regular.includes(group[0]) && special === group[1]) || (regular.includes(group[1]) && special === group[0]));
         if (type === 'tail') return draw.numbers.some(n => n % 10 === group[0]);
         if (type === 'singleZodiac' || type === 'zodiacLink') {
@@ -122,7 +125,7 @@
             }
             const allHit = settled ? Object.values(plays).reduce((sum, play) => sum + play.hitCents, 0) / 100 : null;
             result[pool] = { amounts: cents.map(n => n / 100), total: totalCents / 100, draw: settled ? draw : null,
-                plays, allHit, specialTotal: specialCents / 100, otherTotal: (totalCents - specialCents) / 100,
+                plays, zodiacYear, allHit, specialTotal: specialCents / 100, otherTotal: (totalCents - specialCents) / 100,
                 special, hit: settled ? hitCents / 100 : null,
                 specialReturned: settled ? hitCents * 47 / 100 : null,
                 specialProfit: settled ? (hitCents * 47 - specialCents) / 100 : null,
@@ -132,24 +135,29 @@
         return result;
     }
     const categoryDefinitions = [
-        ['special','特码','special'], ['combo','三项合计（特碰／三中三／二中二）','combo'],
+        ['special','特码','special'], ['combo','组合合计（特碰／三中三／三中二／二中二）','combo'],
         ['pair','特串（特碰）','specialPair','combo'],
         ['triple','三中三','triple','combo'], ['double','二中二','double','combo'],
+        ['tripleTwo','三中二','tripleTwo','combo'],
         ['zodiacLink','连肖合计','zodiacLink'],
         ...[2,3,4,5].map(size => ['link'+size, size+'连肖','zodiacLink','zodiacLink']),
-        ['singleZodiac','平特肖（一肖）','singleZodiac'], ['tail','尾数','tail'], ['regular','平码','regular']
+        ['singleZodiac','一肖（其余11肖＋0尾）','singleZodiac'], ['tail','平特尾（当年生肖＋1—9尾）','tail'], ['regular','平码','regular']
     ];
     // 用户确认：所有赔率含本金；返水不论输赢；盈亏为收单方视角。
     // 连肖返水以最后确认的10%为准，6连及以上尚未提供规则。
-    function payoutRule(type, values, pool) {
+    function payoutRule(type, values, pool, draw = null, zodiacYear) {
         const fixed = {special:[47,4],regular:[7,15],double:[65,15],specialPair:[160,15],specialPairAny:[160,15]};
         if (fixed[type]) return {odds:fixed[type][0],rebatePercent:fixed[type][1]};
         if (type === 'triple') return {odds:pool === 'xianggang' ? 720 : 750,rebatePercent:15};
-        if (type === 'singleZodiac') return {odds:values.includes('马') ? 1.8 : 2,rebatePercent:6};
-        if (type === 'tail') return {odds:values[0] === 0 ? 2 : 1.8,rebatePercent:values[0] === 0 ? 2 : 1};
+        if (type === 'tripleTwo') {
+            const matchedCount = draw ? values.filter(n=>draw.numbers.slice(0,6).includes(n)).length : null;
+            return {odds:matchedCount === 3 ? 120 : 20,rebatePercent:15,matchedCount,fullOdds:120};
+        }
+        if (['singleZodiac','tail'].includes(type)) return accountCategory(type,values,zodiacYear) === 'singleZodiac'
+            ? {odds:2,rebatePercent:6} : {odds:1.8,rebatePercent:1};
         if (type === 'zodiacLink') {
             const rates = {2:[4,3.8],3:[10,9],4:[30,28],5:[100,90]}[values.length];
-            if (rates) return {odds:rates[values.includes('马') ? 1 : 0],rebatePercent:10};
+            if (rates) return {odds:rates[values.includes(Slip.yearAnimal(zodiacYear)) ? 1 : 0],rebatePercent:10};
         }
         return null;
     }
@@ -179,11 +187,11 @@
             bankerProfit:payout === null || rebate === null ? null : bankerProfit(total,payout,rebate),
             unpricedAmount:sumMoney(items,'unpricedAmount')};
     }
-    function settleCategory(category, pool) {
+    function settleCategory(category, pool, draw, zodiacYear) {
         const buckets = new Map();
         let unpricedCents = 0;
-        function add(values, cents, hit) {
-            const rule = payoutRule(category.type,values,pool);
+        function add(values, cents, hit, sourceType = category.type) {
+            const rule = payoutRule(sourceType,values,pool,draw,zodiacYear);
             if (!rule) { unpricedCents += cents; return; }
             const key = rule.odds + ':' + rule.rebatePercent;
             const bucket = buckets.get(key) || {...rule,stake:0,hitStake:0};
@@ -192,8 +200,8 @@
             buckets.set(key,bucket);
         }
         for (const group of category.groups) {
-            group.rule = payoutRule(category.type,group.values,pool);
-            add(group.values,Math.round(group.amount*100),group.hit);
+            group.rule = payoutRule(group.sourceType || category.type,group.values,pool,draw,zodiacYear);
+            add(group.values,Math.round(group.amount*100),group.hit,group.sourceType || category.type);
         }
         // 已收费的交叉同号部分也要返水，但不能命中。
         if (category.extraCents > 0) add([],category.extraCents,false);
@@ -219,15 +227,25 @@
                 type,parent:key.startsWith('link') ? 'zodiacLink' : null,child:key.startsWith('link'),totalCents:0,billedCount:0,extraCents:0,pending:false,groups:[]};
             return categories[key];
         }
-        function addGroup(category, group) {
+        function addGroup(category, group, sourceType) {
             const values = group.values.slice().sort((a,b) => typeof a === 'number' ? a-b : a.localeCompare(b));
-            const key = category.key + ':' + values.join(',');
-            const current = merged.get(key) || {category:category.key,values,cents:0,entries:0,hit:group.hit};
+            const key = category.key + ':' + (sourceType || '') + ':' + values.join(',');
+            const current = merged.get(key) || {category:category.key,values,cents:0,entries:0,hit:group.hit,sourceType};
             current.cents += Math.round(group.amount * 100);
             current.entries += group.entries;
             merged.set(key,current);
         }
         for (const [type,play] of Object.entries(item.plays || {})) {
+            if (['singleZodiac','tail'].includes(type)) {
+                for (const group of play.groups) {
+                    const category = ensure(accountCategory(type,group.values,item.zodiacYear),type);
+                    category.totalCents += Math.round(group.amount*100);
+                    category.billedCount += group.entries;
+                    category.pending ||= group.hit === null;
+                    addGroup(category,group,type);
+                }
+                continue;
+            }
             const key = type === 'specialPair' || type === 'specialPairAny' ? 'pair' : type;
             const category = ensure(key,type);
             category.totalCents += play.totalCents;
@@ -245,13 +263,13 @@
                 }
             }
         }
-        for (const group of merged.values()) categories[group.category].groups.push({values:group.values,amount:group.cents/100,entries:group.entries,hit:group.hit});
+        for (const group of merged.values()) categories[group.category].groups.push({values:group.values,amount:group.cents/100,entries:group.entries,hit:group.hit,...(group.sourceType ? {sourceType:group.sourceType} : {})});
         for (const category of Object.values(categories)) {
             category.total = category.totalCents / 100;
             category.extraCharge = category.extraCents / 100;
             category.hitCount = category.pending ? null : category.groups.filter(group => group.hit).length;
             category.hitAmount = category.pending ? null : category.groups.reduce((sum,group) => sum + (group.hit ? Math.round(group.amount*100) : 0),0)/100;
-            settleCategory(category,pool);
+            settleCategory(category,pool,item.draw,item.zodiacYear);
         }
         // 父项只相加各子项的既有结果，不统一赔率、不重新四舍五入。
         // 分组必须按parent区分，避免将三项子项误加进连肖或总额重复计费。
@@ -290,7 +308,7 @@
         const financeByPool = Object.fromEntries(Object.entries(perPool).map(([pool,categories]) => [pool,combineFinance(Object.values(categories).filter(category => !category.child))]));
         return {perPool,rows,financeByPool,finance:combineFinance(rows.filter(row => !row.child))};
     }
-    const api = { pools, ledgerKey, drawKey, today, validDate, normalizeDraw, latestDraw, storeDraw, migrate, summarize, zodiac, wave, groupHits, categoriesForPool, categoryOverview, payoutRule };
+    const api = { pools, ledgerKey, drawKey, today, validDate, normalizeDraw, latestDraw, storeDraw, migrate, summarize, zodiac, wave, groupHits, categoriesForPool, categoryOverview, payoutRule, accountCategory };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.BetStats = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

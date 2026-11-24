@@ -1,4 +1,8 @@
 :root { font-family: "Microsoft YaHei", system-ui, sans-serif; color: #20344b; background: #f2f5fa; }
+.savedSlipSelection { border-top:1px solid #dce4ef; padding:10px 0; }
+.savedSlipSelection > label { display:flex; align-items:center; gap:8px; padding:5px 0; cursor:pointer; }
+.savedSlipSelection input[type=checkbox], #selectAllSlips { display:inline-block; width:17px; height:17px; margin:0; vertical-align:middle; accent-color:#255c96; }
+.savedSlipSelection > details { border-top:0; }
 * { box-sizing: border-box; } body { margin: 0; } header, main { max-width: 1450px; margin: auto; padding: 22px 28px; }
 header { display: flex; justify-content: space-between; align-items: center; } h1 { margin: 4px 0; font-size: 28px; } h2 { font-size: 20px; margin: 0 0 16px; } small { color: #63748b; } a { color: #215faa; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; } label { display: block; font-size: 13px; } input { display: block; margin-top: 6px; padding: 8px; border: 1px solid #c8d4e2; border-radius: 6px; }
@@ -24,9 +28,79 @@ select { display:block; margin-top:6px; padding:8px; border:1px solid #c8d4e2; b
 .categoryTable thead th:last-child { background:#edf3fb; }.categoryTable .categoryChild td:last-child { background:#f8fafd; }.categoryTable .categoryTotal td:last-child { background:#eaf2fd; }
 .playResult .playResult { margin-left:12px; padding-left:12px; border-left:2px solid #dce4ef; }
 .dangerButton { color:#a82f32; border-color:#e8babc; background:#fff9f9; }.savedRow { display:flex; align-items:flex-start; gap:10px; justify-content:space-between; padding:12px 0; border-top:1px solid #e5ebf3; line-height:1.6; }.savedRow > div { min-width:0; overflow-wrap:anywhere; }.savedRow button { flex-shrink:0; padding:6px 9px; }.savedRow p { margin:4px 0 0; } #ledgerActionMessage { font-size:13px; line-height:1.6; }
+.metricHeading { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.receiptDetailsButton { padding:2px 8px; min-height:26px; font-size:12px; }
+.receiptDialog { width: min(880px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; border:1px solid #cad7e6; border-radius:9px; padding:10px; color:#20344b; box-shadow:0 20px 70px #14294033; }
+.receiptDialog::backdrop { background:#132a4666; }
+.receiptDialogHeader { display:flex; gap:8px; justify-content:space-between; align-items:center; position:sticky; top:-10px; padding:5px 0; background:white; z-index:2; }
+.receiptDialogHeader h2 { margin:0; font-size:14px; }.receiptDialogHeader button { flex-shrink:0; padding:3px 8px; min-height:26px; font-size:12px; }
+#receiptDetailsHint { font-size:11px; margin:5px 0 8px; line-height:1.4; }
+.receiptNotebookScroll { overflow:auto; max-height:calc(100dvh - 142px); border:1px solid #dce4ef; border-radius:6px; }
+.receiptNotebook { border-collapse:collapse; width:100%; table-layout:fixed; font-size:12px; font-variant-numeric:tabular-nums; }
+.receiptNotebook th,.receiptNotebook td { padding:0; border-right:1px solid #e3e9f1; border-bottom:1px solid #e3e9f1; text-align:center; }
+.receiptNotebook th:last-child,.receiptNotebook td:last-child { border-right:0; }
+.receiptNotebook th { position:sticky; top:0; z-index:1; background:#edf3fb; padding:6px 4px; font-size:14px; }
+.receiptNotebook tbody tr:hover { background:#f7faff; }
+#receiptDetailsDialog .receiptAmount { display:flex; width:100%; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; border:0; border-radius:0; padding:4px 5px; min-height:27px; font-size:12px; line-height:1.45; color:#20344b; background:transparent; }
+.receiptAmount:hover { background:#edf3fb; }.receiptAmount:focus-visible { outline:2px solid #2463b7; outline-offset:-3px; }
+.receiptHit,.receiptPayout { color:#c22d38; font-weight:bold; }.receiptPending { color:#976020; font-size:10px; }
+.receiptNotebook tfoot { position:sticky; bottom:0; background:#f4f7fb; }.receiptNotebook tfoot td { padding:5px 4px; border-bottom:0; }
+.receiptNotebook tfoot small { display:block; font-size:10px; margin-bottom:3px; }
+.receiptColumnTotal { display:flex; justify-content:center; align-items:center; gap:5px; flex-wrap:wrap; font-weight:bold; }
+.personalTools { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 16px; }
+.personalTools a { display:inline-flex; justify-content:center; align-items:center; padding:10px 18px; border:1px solid #245e9d; border-radius:8px; background:#245e9d; color:white; text-decoration:none; font-size:14px; }
+.personalTools a:hover { background:#194979; }
+.personalTools a:focus-visible { outline:3px solid #81b7f1; outline-offset:3px; }
+.ledgerSwitch { gap:12px; padding:6px 0; margin-bottom:20px; flex-wrap:wrap; }
+.ledgerSwitch > button { min-height:58px; min-width:230px; padding:14px 26px; border:2px solid #a8bad0; border-radius:12px; font-size:19px; font-weight:700; background:#fff; color:#375777; }
+.ledgerSwitch > button:hover { border-color:#255c96; background:#edf3fb; }
+.ledgerSwitch > button.primary { border-color:#194979; background:#255c96; color:#fff; }
+.ledgerSwitch > button.primary:hover { background:#194979; }
+.ledgerSwitch > button:focus-visible { outline:3px solid #81b7f1; outline-offset:3px; }
+@media(max-width:600px) { .ledgerSwitch { gap:8px; }.ledgerSwitch > button { flex:1 1 180px; min-width:0; font-size:17px; padding:12px 16px; } }
+.ledgerTitle { display:flex; align-items:center; flex-wrap:wrap; gap:14px; }
+.ledgerYearBadge { color:#62758a; font-size:15px; white-space:nowrap; }
+.ledgerDateFields { display:flex; flex:0 1 auto; align-items:end; flex-wrap:wrap; gap:12px; margin-bottom:0; align-self:flex-start; }
+.toolbar > button { align-self:flex-start; margin-top:24px; }
+.toolbar > #fetchStatus { align-self:flex-start; }
+.toolbar > #fetchStatus:empty { display:none; }
+.localLatestDraws { flex:1 1 420px; margin-left:auto; display:grid; gap:5px; align-self:flex-start; }
+.localLatestRow { display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:12px; }
+.localLatestMeta { min-width:155px; font-weight:600; }
+.localLatestBall { display:inline-flex; flex-direction:column; width:34px; height:38px; align-items:center; justify-content:center; border-radius:50%; color:white; font-weight:bold; line-height:1.1; }
+.localLatestAnimal { font-size:10px; line-height:1.2; color:inherit; margin-top:2px; }
+.localLatestBall.wave-red { background:#bd303b; }.localLatestBall.wave-green { background:#187747; }.localLatestBall.wave-blue { background:#2463b7; }
+.localLatestBall.is-special { outline:2px solid #b78124; outline-offset:2px; margin:0 4px; }
+.localLatestLabel { color:#62758a; font-size:11px; }
+.receiptSettlement { padding:3px 8px; font-weight:bold; font-variant-numeric:tabular-nums; line-height:1.8; }
+.receiptSettlementBase { text-align:center; white-space:nowrap; }
+.receiptSettlementPayout { text-align:right; color:#bc2836; min-height:22px; }
+.receiptSettlementProfit { border-top:1px solid #62758a; margin-top:3px; padding-top:3px; text-align:right; }
+.receiptSourceDialog { max-width:680px; }.receiptSourceDialog pre { background:#f4f7fb; border-radius:8px; padding:12px; }
+#receiptSourceHits h3 { font-size:13px; margin:10px 0 6px; }
+.receiptWinningItem { border:1px solid #efc5c9; border-radius:6px; background:#fff7f7; padding:7px 9px; margin:6px 0; font-size:12px; }
+.receiptWinningItem > strong { color:#bc2836; overflow-wrap:anywhere; }.receiptWinningItem p { margin:4px 0; }
+.receiptWinningGroups { display:flex; flex-wrap:wrap; gap:4px; max-height:150px; overflow:auto; }
+.receiptWinningGroups span { padding:3px 6px; border-radius:4px; background:#ffe9eb; color:#9b2531; }
+.receiptWinningLine { background:#ffe3e6; color:#ad1f30; font-weight:bold; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.receiptDialogActions { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+.receiptCopyStatus { margin:4px 0; font-size:11px; line-height:1.4; }.receiptCopyStatus:empty { display:none; }
+#receiptImagePreview { display:block; width:100%; height:auto; background:white; }
+.receiptFinanceSummary .financeMetrics { margin:5px 0 8px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.receiptFinanceSummary .metric { padding:6px 8px; font-size:11px; }.receiptFinanceSummary .metric strong { font-size:15px; margin-top:3px; }
 
 /* 紧凑布局：减少留白和组件尺寸，不缩放整个页面，保留清晰文字和横向滚动。 */
 :root { font-size:14px; }
+[hidden] { display:none !important; }
+.personalItem { padding:12px 0; border-top:1px solid #dce4ef; overflow-wrap:anywhere; }
+.personalEntry { padding:8px; margin:8px 0; background:#f4f7fb; border-radius:6px; }
+.personalEntry > button { margin:6px 0; }
+.personalSettlement { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+.personalSettlement input { width:100px; }
+.personalTotal { padding:10px; background:#edf3fb; border-radius:6px; }
+.personalTable { min-width:640px; }
+#personalMessage { white-space:pre-line; }
+#personalPanel h3 { font-size:14px; margin:12px 0 6px; }
 header, main { padding:16px 20px; }
 h1 { font-size:24px; } h2 { font-size:18px; margin-bottom:12px; }
 .toolbar { gap:8px; margin-bottom:14px; }
@@ -60,4 +134,208 @@ details { padding:8px 0; }
     button, input, select { min-height:36px; }
     textarea, input, select { font-size:16px; } /* 手机输入时保持可读，避免自动放大。 */
     textarea { min-height:190px; }.numbers { gap:4px; }
+}
+
+/* 自己下注：沿用首页的奖池配色，用对齐表格呈现金额，不影响收单区。 */
+#personalPanel { --personal-line:#e1e8f0; margin:0 auto; }
+#personalPanel [hidden] { display:none!important; }
+#personalPanel .personalLinkFields { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+#personalPanel .personalLinkFields input,#personalPanel .personalLinkFields select,#personalLinksPool { width:100%; }
+#personalPanel .personalLinksAnimals { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:14px 0 8px; }
+#personalPanel .personalLinksAnimals button { font-size:17px; padding:9px 6px; }
+#personalLinksText { min-height:140px; }
+#personalSingleText { min-height:130px; }
+#personalSingleAmount,#personalSinglePool { width:100%; }
+#personalPanel .personalSingleChance { margin:12px 0;padding:10px 14px;border-radius:8px;background:#edf4fb; }
+#personalPanel .personalSingleChance p { margin:6px 0; }
+#personalPanel .personalNextUnit { width:85px; min-width:0; text-align:right; }
+#personalPanel #personalPlans .personalDataTable { min-width:360px; table-layout:fixed; }
+#personalPanel #personalPlans th,#personalPanel #personalPlans td { padding:6px 5px; vertical-align:middle; }
+#personalPanel #personalPlans th:first-child,#personalPanel #personalPlans td:first-child { width:48px; min-width:0; max-width:none; }
+#personalPanel #personalPlans th:nth-child(2),#personalPanel #personalPlans td:nth-child(2) { text-align:left; overflow-wrap:anywhere; line-height:1.4; }
+#personalPanel #personalPlans th:nth-child(3),#personalPanel #personalPlans td:nth-child(3) { width:68px; }
+#personalPanel #personalPlans th:nth-child(4),#personalPanel #personalPlans td:nth-child(4) { width:72px; white-space:normal; overflow-wrap:anywhere; }
+#personalPanel #personalPlans th:nth-child(5),#personalPanel #personalPlans td:nth-child(5) { width:78px; }
+#personalPanel #personalPlans .personalNextUnit { width:60px; padding:4px 5px; margin:0; font-size:12px; }
+#personalPanel #personalPlans button { padding:3px 5px; }
+#personalPanel .personalNextActions { display:flex; gap:4px; flex-wrap:wrap; }
+#personalPanel .personalNextOptions { display:flex; gap:14px; flex-wrap:wrap; margin:8px 0; }
+#personalPanel .personalNextOptions label { display:inline-flex; align-items:center; gap:5px; margin:0; font-size:12px; }
+#personalPanel .personalNextOptions input { width:auto; min-height:0; margin:0; padding:0; }
+#personalPanel #personalPlans .personalHiddenPlan { color:#768496; background:#f3f5f8; }
+#personalPanel #personalPlans .personalNextDragHandle { cursor:grab; touch-action:none; user-select:none; padding:3px 5px; margin-right:5px; font-size:16px; line-height:1; background:transparent; border-color:transparent; color:#657991; }
+#personalPanel #personalPlans .personalDragging { opacity:.45; }
+#personalPanel #personalPlans .personalDragging .personalNextDragHandle { cursor:grabbing; }
+#personalPlans tr.personalDropBefore > td { box-shadow:inset 0 2px #315e91; }
+#personalPlans tr.personalDropAfter > td { box-shadow:inset 0 -2px #315e91; }
+#personalPanel .personalSavedPlan { border-top:1px solid var(--personal-line); padding-top:8px; margin-top:8px; }
+#personalNextSavedText { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; padding:10px; border-radius:6px; background:#f4f7fb; }
+#personalNextAddForm { padding:12px; margin-bottom:12px; border-radius:8px; background:#f4f7fb; }
+#personalNextAddForm textarea { min-height:90px; }
+#personalLinksZone .personalTableScroll { margin-top:10px; }
+#personalPanel .personalZones { display:flex; align-items:center; flex-wrap:wrap; gap:14px; padding:12px 16px; margin-bottom:14px; background:white; border:1px solid #dce4ef; border-radius:10px; }
+#personalPanel .personalZones button { font-size:17px; font-weight:700; padding:10px 24px; }
+#personalPanel #personalLegacy summary { color:#62758a; }
+#personalPanel .personalSplit { display:grid; grid-template-columns:minmax(600px,1.15fr) minmax(0,1fr); gap:14px; align-items:start; }
+#personalPanel .personalLeft,#personalPanel .personalRight { min-width:0; }
+#personalPanel .personalHero { border-top:3px solid #315e91; }
+#personalPanel .personalTextEntry { margin-top:14px; padding-top:12px; border-top:1px solid var(--personal-line); }
+#personalPanel .personalTextEntry h3 { margin:0 0 8px; font-size:15px; }
+#personalTextEntry textarea { min-height:160px; }
+#personalPanel .personalHeading { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+#personalPanel .personalHeading h2,#personalPanel .personalHeading h3 { margin:0; }
+#personalPanel .personalHeading > :last-child { margin-left:auto; }
+#personalPanel .personalHeading small { font-size:10px; letter-spacing:1.1px; }
+#personalPanel .personalHeading h2 { margin-top:4px; }
+.personalBadge { display:inline-block; padding:4px 8px; border-radius:6px; background:#eef2f7; color:#4b6078; font-size:11px; font-weight:600; line-height:1.5; }
+#personalPanel .pool-newao { background:#edf8f0; color:#266541; border-color:#c9e6d2; }
+#personalPanel .pool-oldao { background:#eef5ff; color:#315e94; border-color:#cddff3; }
+#personalPanel .pool-xianggang { background:#fff0f0; color:#94474b; border-color:#f1d3d5; }
+#personalPanel .statusPending { background:#fff5e7; color:#895d20; }
+#personalPanel .statusDone { background:#eaf5ee; color:#27613e; }
+#personalPanel .personalCumulative { display:flex; flex-wrap:wrap; gap:8px 24px; padding:10px 12px; background:#f5f7fa; border-radius:7px; font-size:12px; font-variant-numeric:tabular-nums; }
+#personalPanel .personalCumulative button { padding:4px 8px; margin-left:auto; }
+#personalPanel .personalTotalsEditor { padding:12px; margin-top:10px; border:1px solid #dce4ef; border-radius:8px; background:#f8fafc; }
+#personalPanel .personalTotalsFields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#personalPanel .personalTotalsFields input { width:100%; min-width:0; text-align:right; }
+#personalPanel .personalTotalsFields input[readonly] { background:#edf2f7; color:#62758a; }
+#personalPanel .personalPoolGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:14px 0; }
+#personalPanel .personalPoolCard { padding:12px 14px; border:1px solid; border-radius:9px; min-width:0; }
+#personalPanel .personalPoolCard > .muted { margin-left:10px; }
+#personalPanel .personalPoolValues { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 8px; font-size:11px; }
+#personalPanel .personalPoolValues b { display:block; margin-top:4px; font-size:19px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#personalPanel .personalRules { border:0; padding-bottom:0; color:#647589; }
+#personalPanel .entry { border-top:3px solid #6c88aa; }
+#personalPanel .entry > label { margin-top:10px; }
+#personalPanel .entry > label input,#personalPanel .entry > label select { width:100%; }
+#personalPanel textarea { min-height:110px; }
+.personalQuick { border:1px solid #dde6f1; padding:10px; border-radius:8px; margin:16px 0 12px; background:#f8fafd; min-width:0; }
+.personalQuick legend { font-size:11px; color:#5a6d84; padding:0 4px; }
+#personalQuickFields { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; margin-bottom:10px; }
+#personalQuickFields label { display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:12px; white-space:nowrap; }
+#personalQuickFields input { width:56px; min-width:0; text-align:right; margin:0; background:white; }
+#personalQuickFill { width:100%; background:#edf3fa; border-color:#d2e0ee; }
+#personalPanel .personalTableScroll { overflow:auto; border:1px solid var(--personal-line); border-radius:8px; }
+#personalPanel .personalTableScroll:focus-visible { outline:2px solid #315e91; outline-offset:2px; }
+#personalPanel .personalDataTable { width:100%; min-width:660px; border-collapse:separate; border-spacing:0; font-size:12px; font-variant-numeric:tabular-nums; }
+.personalDataTable caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#personalPanel .personalDataTable th { text-align:right; background:#eef3f8; color:#596c83; padding:10px 12px; font-size:11px; font-weight:600; white-space:nowrap; border-bottom:1px solid var(--personal-line); }
+#personalPanel .personalDataTable td { text-align:right; padding:12px; border-bottom:1px solid #e8edf3; vertical-align:top; line-height:1.6; }
+#personalPanel .personalDataTable th:first-child,#personalPanel .personalDataTable td:first-child { text-align:left; min-width:150px; max-width:210px; overflow-wrap:anywhere; }
+#personalPanel .personalDataTable td:first-child > strong { display:block; margin-top:5px; font-weight:600; }
+#personalPanel .personalDataTable tbody tr:nth-child(even) { background:#fafbfd; }
+#personalPanel .personalDataTable tbody tr:hover { background:#f2f6fb; }
+#personalPanel .personalDataTable tr:last-child td { border-bottom:0; }
+#personalPanel .personalDataTable small { display:block; font-size:10px; white-space:nowrap; }
+#personalPanel .personalDataTable .personalAmount { font-weight:600; white-space:nowrap; }
+#personalPanel .personalDataTable .personalNextAmount { color:#285e97; background:#eef5ff; font-size:18px; }
+#personalPanel .personalDataTable button { font-size:11px; padding:5px 8px; white-space:nowrap; }
+#personalPanel .personalNumbers { border:0; padding:2px 0 0; text-align:left; font-size:11px; color:#657991; }
+#personalPanel .personalBalls { display:flex; flex-wrap:wrap; gap:4px; width:175px; margin:8px 0; }
+#personalPanel .personalBalls .numberBall { display:inline-flex; width:25px; height:25px; align-items:center; justify-content:center; border-radius:50%; color:white; font-size:11px; font-weight:600; }
+#personalPanel .personalFormula { border:0; font-size:11px; color:#647589; padding:6px 0 0; }
+#personalPanel .personalFormula p { width:170px; text-align:left; white-space:normal; }
+#personalPanel .personalTotal { margin:0 0 12px; border-left:3px solid #315e91; font-weight:600; font-size:13px; }
+#personalPanel .personalItem { padding:0 0 16px; margin-top:16px; border-top:0; }
+#personalPanel .personalItem:last-child { padding-bottom:0; }
+#personalPanel .personalSettlement { background:#f5f8fc; padding:12px; border:1px solid #e3eaf3; border-radius:8px; }
+#personalPanel .personalEmpty { padding:24px 16px; margin:0; text-align:center; border:1px dashed #d6e1ed; background:#fafcfe; color:#728399; font-size:12px; border-radius:8px; line-height:1.8; }
+#personalDays { border:0; overflow:visible; }
+#personalDays > .personalTableScroll { max-height:320px; }
+#personalDays thead th { position:sticky; top:0; z-index:1; }
+#personalDays tr.is-selected > td { background:#edf4fe; }
+#personalPanel .personalSelectedDay { margin-top:16px; padding-top:14px; border-top:1px solid var(--personal-line); }
+#personalPanel .personalSelectedDay h3 { font-size:15px; margin:0; }
+#personalPanel .personalDataTable.personalBreakdownTable { min-width:840px; }
+#personalPanel .personalBreakdownTable th:first-child { min-width:70px; }
+#personalPanel .personalBreakdownTable td { min-width:90px; }
+#personalPanel .personalBreakdownTable details { border:0; padding:0; font-size:12px; }
+#personalPanel .personalBreakdownTable summary { white-space:nowrap; }
+#personalPanel .personalBreakdownTable .pendingText { color:#976020; }
+#personalPanel .personalBreakdownPart { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 8px; text-align:left; margin-top:8px; padding-top:5px; border-top:1px solid #e1e8f0; }
+#personalPanel .personalBreakdownPart small { width:100%; }
+#personalPanel .personalBreakdownTable th:first-child { position:sticky; left:0; z-index:1; background:#eef3f8; }
+#personalPanel .personalBreakdownTable td:last-child { position:sticky; right:0; background:#eef3f8; box-shadow:-2px 0 5px #20344b0b; }
+#personalPanel .personalBreakdownTable .personalBreakdownTotal td { background:#eaf2fd; font-weight:600; }
+#personalPanel .metric strong { overflow-wrap:anywhere; }
+#personalPanel .personalRateBar { display:flex; align-items:end; flex-wrap:wrap; gap:10px; margin:12px 0; }
+#personalPanel .personalRateBar input { width:76px; }
+#personalPanel .personalRateBar .muted { flex:1; min-width:220px; }
+#personalPanel .personalQuickPools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:10px 0; }
+#personalPanel .personalQuickPool { border:1px solid; border-radius:8px; padding:10px; min-width:0; }
+#personalPanel .personalQuickPool h3 { text-align:center; font-size:16px; margin:0 0 3px; }
+#personalPanel .personalQuickPool > .muted { text-align:center; margin:0 0 6px; }
+#personalPanel .personalQuickRow { display:flex; justify-content:space-between; gap:6px; margin:4px 0; }
+#personalPanel .personalQuickRow label { display:flex; align-items:center; gap:5px; font-size:13px; white-space:nowrap; min-width:0; }
+#personalPanel .personalQuickRow input { width:52px; min-width:0; min-height:28px; padding:3px; margin:0; text-align:center; background:#ffffffa6; font-size:14px; border-color:#b8c9c0; }
+#personalPanel .personalQuickRow:has(label:nth-child(3)) { gap:5px; }
+#personalPanel .personalQuickRow:has(label:nth-child(3)) label { font-size:13px; gap:4px; }
+#personalPanel .personalQuickRow:has(label:nth-child(3)) input { width:46px; }
+#personalPanel .personalQuickRow input.hasAmount { background:#fff0b6; border-color:#c19b42; color:#59420d; font-weight:600; }
+#personalPanel .personalQuickFooter { margin:7px 0 0; padding-top:6px; border-top:1px solid #00000012; font-size:11px; text-align:center; line-height:1.5; }
+#personalPanel .personalDraftBar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; background:#f2f6fc; border-radius:8px; }
+#personalDraftTotal { display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; font-size:13px; }
+#personalDraftTotal strong { font-size:22px; color:#285e97; }
+#personalPanel .personalDraftBar .actions { margin:0; }
+#personalPanel .personalWorkspace { min-width:0; }
+#personalPanel .personalCustom { max-width:none; }
+#personalPanel .personalCustom textarea { min-height:100px; }
+#personalPanel .personalHistoryFields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+#personalPanel .personalHistoryFields input,#personalPanel .personalHistoryFields select { width:100%; min-width:0; }
+#personalPanel .personalHistoryTrack { display:flex; align-items:center; gap:8px; margin:8px 0; }
+#personalPanel .personalHistoryTrack input { margin:0; }
+#personalOpeningFields { margin:12px 0; }
+#personalOpeningFields input { width:100%; min-width:90px; max-width:200px; text-align:right; }
+#personalPanel #personalSummary .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#personalPanel #personalSummary .metric strong { overflow-wrap:anywhere; }
+#personalPanel .card { padding:12px; }
+#personalPanel .personalDataTable td,#personalPanel .personalDataTable th { padding:8px; }
+#personalMessage { margin:12px 0; }
+#personalPanel .zodiacRecControls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+#personalPanel .zodiacRecControls input,#personalPanel .zodiacRecControls select { width:100%; min-width:0; }
+#personalPanel .zodiacRecBacktest { padding:10px; background:#f2f6fc; border-left:3px solid #315e91; font-size:12px; line-height:1.8; margin-bottom:0; }
+#personalPanel .zodiacRecTable { min-width:730px; }
+#personalPanel .zodiacRecTable td:first-child { min-width:130px; }
+#personalPanel .zodiacRecTable td { white-space:nowrap; }
+#personalPanel .zodiacRecTable td:last-child,#personalPanel .zodiacRecTable th:last-child { position:sticky; right:0; background:#f7faff; }
+#personalPanel .personalSettlement label { flex:1; min-width:220px; }
+#personalPanel .personalSettlement input { width:100%; }
+@media(min-width:1101px) {
+    #personalPanel .personalQuickPools { gap:6px; }
+    #personalPanel .personalQuickPool { padding:8px; }
+    #personalPanel .personalQuickRow { gap:4px; }
+    #personalPanel .personalQuickRow label { gap:3px; font-size:12px; }
+    #personalPanel .personalQuickRow input { width:40px; }
+    #personalPanel .personalQuickRow:has(label:nth-child(3)) { gap:3px; }
+    #personalPanel .personalQuickRow:has(label:nth-child(3)) label { font-size:11px; gap:2px; }
+    #personalPanel .personalQuickRow:has(label:nth-child(3)) input { width:30px; }
+}
+@media(max-width:1100px) {
+    #personalPanel .personalSplit { grid-template-columns:1fr; }
+}
+@media(min-width:651px) and (max-width:1050px) {
+    #personalPanel .personalQuickPools { gap:8px; }
+    #personalPanel .personalQuickPool { padding:10px; }
+    #personalPanel .personalQuickRow label { font-size:13px; gap:4px; }
+    #personalPanel .personalQuickRow input { width:46px; }
+    #personalPanel .personalQuickRow:has(label:nth-child(3)) { flex-wrap:wrap; justify-content:start; }
+    #personalPanel #personalSummary .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+    #personalPanel .zodiacRecControls { grid-template-columns:1fr 1fr; }
+    #personalPanel .zodiacRecControls label:last-child { grid-column:1 / -1; }
+    #personalPanel .personalHistoryFields { grid-template-columns:1fr; }
+    #personalPanel .personalTotalsFields { grid-template-columns:1fr; }
+    #personalPanel .personalQuickRow input { min-height:36px; font-size:16px; }
+    #personalPanel .personalQuickPools { grid-template-columns:1fr; gap:10px; }
+    #personalPanel #personalSummary .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #personalPanel .personalDraftBar .actions { width:100%; }
+    #personalPanel .personalDraftBar button { flex:1; }
+    #personalPanel .personalPoolGrid { grid-template-columns:1fr; gap:8px; }
+    #personalPanel .personalPoolCard { display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; }
+    #personalPanel .personalPoolValues { grid-column:1 / -1; margin:5px 0; }
+    #personalPanel .personalPoolCard > .muted { text-align:right; margin:0; }
+    #personalPanel .personalDataTable { min-width:640px; }
+    #personalPanel .personalCumulative { gap:8px 14px; }
+    #personalQuickFields input { width:72px; }
 }

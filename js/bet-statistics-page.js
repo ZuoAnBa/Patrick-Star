@@ -8,6 +8,18 @@
     const dragExample = '特31，43，26，38各5\n特07，19，02，14各10\n特碰19拖4尾各2\n特碰19拖24.40各5\n复三中三04.06.24.40.44各3\n鼠复特碰各5\n\n特20+40=60\n三10+10+30+30=80';
     const parseOptions = () => ({zodiacYear: Number($('zodiacYear').value)});
     let ledgerBusy = false;
+    let clearDateSelection = null;
+    const selectedSlips=new Map();let selectionDate='',selectableSlips=[];
+    function updateSelectedSlips(){
+        const rows=selectableSlips.filter(({index})=>selectedSlips.has(index)),amount=BetSlip.totalsForRows(rows.flatMap(({slip})=>BetSlip.activeRows(slip))).total;
+        $('selectedSlipsCount').textContent=`已选${rows.length}张 · ${money(amount)}元`;
+        $('selectAllSlips').checked=rows.length>0&&rows.length===selectableSlips.length;
+        $('selectAllSlips').indeterminate=rows.length>0&&rows.length<selectableSlips.length;
+        $('selectAllSlips').disabled=ledgerBusy||!selectableSlips.length;
+        $('deleteSelectedSlips').disabled=ledgerBusy||!rows.length;
+        const target=$('moveSlipsDate').value;$('moveSlipsDate').max=BetStats.today();
+        $('moveSelectedSlips').disabled=ledgerBusy||!rows.length||!BetStats.validDate(target)||target>BetStats.today()||target===selectionDate;
+    }
     const el = (tag, text, className) => {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;
@@ -24,8 +36,10 @@
             for (const group of batch) {
                 const size = type === 'zodiacLink' ? `${group.values.length}连肖 · ` : '';
                 const status = group.hit === undefined ? '' : group.hit === null ? ' · 待结果' : group.hit ? ' · 命中' : ' · 未中';
-                const rule = group.rule ? ` · 赔率${group.rule.odds} · 返水${group.rule.rebatePercent}%` : '';
-                holder.append(el('div', `${size}${BetSlip.groupLabel(type, group.values)} · ${money(group.amount)}元${status}${rule}`, group.hit ? 'groupItem hitGroup' : 'groupItem'));
+                const rule = group.rule ? type === 'tripleTwo'
+                    ? ` · ${group.rule.matchedCount === null ? '中2个20倍／中3个120倍' : '中' + group.rule.matchedCount + '个' + (group.hit ? ' · 赔率' + group.rule.odds : '')} · 返水15%`
+                    : ` · 赔率${group.rule.odds} · 返水${group.rule.rebatePercent}%` : '';
+                holder.append(el('div', `${size}${BetSlip.groupLabel(group.sourceType || type, group.values)} · ${money(group.amount)}元${status}${rule}`, group.hit ? 'groupItem hitGroup' : 'groupItem'));
             }
             offset += batch.length;
             if (offset < groups.length) { more.textContent = `再显示100组（已显示${offset}/${groups.length}）`; holder.append(more); }
@@ -77,16 +91,156 @@
         const foot = el('tfoot'); foot.append(renderRow(total,true)); table.append(foot);
         $('categorySummary').replaceChildren(table);
     }
-    function financeMetrics(finance) {
+    function financeMetrics(finance, onDetails) {
         const holder = el('div',undefined,'metrics financeMetrics');
         for (const [label,field] of [['应赔给别人（含本金）','payout'],['应返给别人（返水）','rebate'],['收单净盈亏','bankerProfit']]) {
-            const metric = el('div',label,'metric');
+            const metric = el('div',undefined,'metric');
+            const heading = el('div',undefined,'metricHeading');
+            heading.append(el('span',label));
+            if (field === 'bankerProfit' && onDetails) {
+                const button = el('button','详情','receiptDetailsButton');
+                button.addEventListener('click',onDetails);
+                heading.append(button);
+            }
+            metric.append(heading);
             const value = finance[field];
             metric.append(el('strong',value === null ? '待核算' : `${money(value)} 元`,field === 'bankerProfit' && value !== null ? value < 0 ? 'lossText' : 'hitText' : ''));
             if (value === null && field !== 'bankerProfit') metric.append(el('small',`已知部分 ${money(finance[field === 'payout' ? 'knownPayout' : 'knownRebate'])} 元`));
             holder.append(metric);
         }
         return holder;
+    }
+    let receiptPool = null;
+    let receiptImageBook = null, receiptImageSource = null, receiptImageUrl = null, receiptImageFinance = null;
+    function showReceiptSource(entry) {
+        receiptImageSource = entry;
+        $('receiptSourceCopyStatus').textContent = '';
+        const pools = (entry.pools || [entry.pool]).map(pool=>BetStats.pools[pool]).join(' / ');
+        $('receiptSourceMeta').textContent = `${pools} · 第${entry.slipIndex+1}单 · ${entry.label} · 下注${money(entry.amount)}元`;
+        $('receiptSourceExcerpt').textContent = entry.entries
+            ? `${entry.category === 'special' ? '命中下注额：'+money(entry.knownHitAmount)+'元'+(entry.pending ? '（另有待开奖）' : '')+'\n' : ''}应赔（含本金、不含点水）：${entry.payout === null ? entry.pending ? '待结果' : '规则未设' : money(entry.payout)+'元'}`
+            : entry.excerpt ? '本条对应原文：\n'+entry.excerpt : '旧记录无原文行号，请核对下方整单。';
+        const highlights = BetReceiptDetails.sourceHighlights(entry), hits = $('receiptSourceHits');
+        hits.replaceChildren();
+        hits.append(el('h3','命中项目（本单有效记录）'));
+        if (!highlights.winners.length) hits.append(el('p',highlights.pending ? '暂无已知命中，部分注单待开奖。' : '本单未命中。','muted'));
+        else if (highlights.pending) hits.append(el('p','下方只列已知命中，另有部分注单待开奖。','muted'));
+        for (const winner of highlights.winners) {
+            const card = el('div',undefined,'receiptWinningItem');
+            const line = winner.line ? `第${winner.line}${winner.lineEnd > winner.line ? '—'+winner.lineEnd : ''}行 · ` : '';
+            card.append(el('strong',`✓ 命中 · ${BetStats.pools[winner.pool]} · ${line}${winner.label}`));
+            card.append(el('p',`命中下注${money(winner.knownHitAmount)}元 · 应赔${winner.payout === null ? '规则未设' : money(winner.payout)+'元'}（不含点水）`));
+            const groups = el('div',undefined,'receiptWinningGroups');
+            for (const group of winner.winningGroups || []) groups.append(el('span',`${BetSlip.groupLabel(winner.type,group.values)} · 中${money(group.amount)}元${group.matchedCount === null ? '' : ' · 中'+group.matchedCount+'码'}`));
+            card.append(groups); hits.append(card);
+        }
+        const source = $('receiptSourceText'); source.replaceChildren();
+        if (!entry.text) source.textContent = '此记录未保留录入文字。';
+        else {
+            const lines = entry.text.split(/\r?\n/), winningLines = new Set(highlights.winningLineNumbers);
+            lines.forEach((line,index)=>{
+                const span = el('span',line+(index < lines.length-1 ? '\n' : ''),winningLines.has(index+1) ? 'receiptWinningLine' : '');
+                if (winningLines.has(index+1)) { span.title = `第${index+1}行有命中项目`; span.setAttribute('aria-label',`命中行：${line}`); }
+                source.append(span);
+            });
+        }
+        $('receiptSourceDialog').showModal();
+    }
+    function renderReceiptDetails() {
+        const ledger=ensureLedger(),date=$('ledgerDate').value,cache=read(BetStats.drawKey),year=Number($('zodiacYear').value);
+        const report = BetReceiptDetails.report(ledger,date,cache,year,receiptPool);
+        const overview=BetStats.categoryOverview(BetStats.summarize(ledger,date,cache,year));
+        receiptImageFinance=receiptPool ? overview.financeByPool[receiptPool] : overview.finance;
+        $('receiptDetailsFinance').replaceChildren(financeMetrics(receiptImageFinance));
+        $('receiptDetailsTitle').textContent = `${report.date} · ${receiptPool ? BetStats.pools[receiptPool] : '全部奖池'}收单明细`;
+        $('receiptDetailsHint').textContent = '各列独立向上排列；三、连、一肖红字“赔”只计应赔、不含点水，特仍显示命中本金。点金额看原文，按最近一期对照。';
+        const content = $('receiptDetailsContent'); content.replaceChildren();
+        const book = BetReceiptDetails.notebook(report);
+        receiptImageBook = book;
+        const scroll = el('div',undefined,'receiptNotebookScroll'), table = el('table',undefined,'receiptNotebook');
+        scroll.tabIndex = 0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-label','收单金额账本，窄屏可左右滑动');
+        table.style.minWidth = book.columns.length*150+'px';
+        const head = el('thead'), header = el('tr');
+        for (const column of book.columns) { const th = el('th',column.label); th.scope = 'col'; header.append(th); }
+        head.append(header); table.append(head);
+        const fillAmount = (holder,amount,hit,pending,payout=null,showPayout=false) => {
+            holder.append(el('span',money(amount),'receiptStake'));
+            if (showPayout && payout > 0) holder.append(el('span','赔'+money(payout),'receiptPayout'));
+            if (!showPayout && hit > 0) holder.append(el('span','中'+money(hit),'receiptHit'));
+            if (showPayout && payout === null && !pending) holder.append(el('span','待核算','receiptPending'));
+            if (pending) holder.append(el('span','待开奖','receiptPending'));
+        };
+        const body = el('tbody');
+        for (const row of book.packedRows) {
+            const tr = el('tr');
+            row.cells.forEach((cell,index)=>{
+                const td = el('td');
+                if (cell) {
+                    const button = el('button',undefined,'receiptAmount');
+                    const showPayout = ['combo','link','single'].includes(cell.category);
+                    const result = showPayout ? cell.payout === null ? cell.pending ? '待开奖' : '待核算' : '应赔'+money(cell.payout)+'元' : '命中'+money(cell.knownHitAmount)+'元'+(cell.pending ? ' · 另有待开奖' : '');
+                    const description = `第${cell.slipIndex+1}单 · ${book.columns[index].label} · 下注${money(cell.amount)}元 · ${result}`;
+                    button.setAttribute('aria-label',description); button.title = description+' · 点击看原文';
+                    fillAmount(button,cell.amount,cell.knownHitAmount,cell.pending,cell.payout,showPayout);
+                    button.addEventListener('click',()=>showReceiptSource(cell)); td.append(button);
+                }
+                tr.append(td);
+            });
+            body.append(tr);
+        }
+        table.append(body);
+        const foot = el('tfoot'), totals = el('tr');
+        for (const column of book.columns) {
+            const td = el('td'); td.append(el('small','合计'));
+            const value = el('div',undefined,'receiptSettlement');
+            value.append(el('div',money(column.total)+' − '+(column.rebate === null ? '待核算' : money(column.rebate)),'receiptSettlementBase'));
+            value.append(el('div','− '+(column.payout === null ? column.pending ? '待开奖' : '待核算' : money(column.payout)),'receiptSettlementPayout'));
+            const profit = el('div',column.bankerProfit === null ? '待核算' : money(column.bankerProfit),'receiptSettlementProfit');
+            if (column.bankerProfit !== null) profit.style.color = column.bankerProfit < 0 ? '#bc2836' : '#237546';
+            value.append(profit);
+            value.setAttribute('aria-label',`${column.label}合计：总数减点水，再减应赔，得到收单净盈亏`);
+            td.append(value); totals.append(td);
+        }
+        foot.append(totals); table.append(foot); scroll.append(table); content.append(scroll);
+        if (!report.entries.length) content.append(el('p','所选日期暂无有效文字注单。','muted'));
+    }
+    function showReceiptDetails(pool=null) {
+        receiptPool = pool;
+        $('receiptDetailsCopyStatus').textContent = '';
+        try { renderReceiptDetails(); $('receiptDetailsDialog').showModal(); }
+        catch (error) { alert('读取明细失败，未修改原记录：'+error.message); }
+    }
+    async function copyReceiptImage(source) {
+        const button = $(source ? 'copyReceiptSourceImage' : 'copyReceiptDetailsImage');
+        const status = $(source ? 'receiptSourceCopyStatus' : 'receiptDetailsCopyStatus');
+        if(button.disabled)return;
+        button.disabled=true; status.textContent='正在生成图片…'; status.className='receiptCopyStatus';
+        try {
+            let makePlan;
+            if(source){
+                if(!receiptImageSource)throw new Error('请先打开原文');
+                const entry=receiptImageSource,highlights=BetReceiptDetails.sourceHighlights(entry);
+                const data={title:$('receiptSourceTitle').textContent,meta:$('receiptSourceMeta').textContent,
+                    summary:$('receiptSourceExcerpt').textContent,text:entry.text,winningLineNumbers:highlights.winningLineNumbers,pending:highlights.pending,
+                    winners:highlights.winners.map(winner=>({title:`✓ 命中 · ${BetStats.pools[winner.pool]} · ${winner.line ? '第'+winner.line+'行 · ' : ''}${winner.label}`,
+                        summary:`命中下注${money(winner.knownHitAmount)}元 · 应赔${winner.payout===null ? '规则未设' : money(winner.payout)+'元'}（不含点水）`,
+                        groups:winner.winningGroups.map(group=>`${BetSlip.groupLabel(winner.type,group.values)} · 中${money(group.amount)}元${group.matchedCount===null ? '' : ' · 中'+group.matchedCount+'码'}`)}))};
+                makePlan=measure=>BetReceiptImage.sourcePlan(data,measure);
+            }else{
+                if(!receiptImageBook)throw new Error('请先打开收单详情');
+                const book=receiptImageBook,title=$('receiptDetailsTitle').textContent,finance=receiptImageFinance;
+                makePlan=measure=>BetReceiptImage.notebookPlan(book,title,measure,finance);
+            }
+            const result=await BetReceiptImage.copyPng(makePlan);
+            if(result.copied){status.textContent='图片已复制，可直接粘贴到微信。';status.className='receiptCopyStatus ok';}
+            else{
+                status.textContent='未能直接复制，已打开图片预览，可长按或右键复制图片。';
+                if(receiptImageUrl)URL.revokeObjectURL(receiptImageUrl);
+                receiptImageUrl=URL.createObjectURL(result.blob);$('receiptImagePreview').src=receiptImageUrl;
+                $('receiptImagePreviewDialog').showModal();
+            }
+        }catch(error){status.textContent='复制失败：'+error.message;status.className='receiptCopyStatus error';}
+        finally{button.disabled=false;}
     }
     function profitLabel(value) {
         return `收单盈亏 ${value === null ? '待核算' : (value > 0 ? '+' : '') + money(value) + '元'}`;
@@ -100,13 +254,14 @@
         summary.append(el('span',profitLabel(play.bankerProfit),play.bankerProfit === null ? 'pendingText' : play.bankerProfit < 0 ? 'lossText' : 'hitText'));
         detail.append(summary,financeMetrics(play));
         if (play.key === 'combo') {
-            detail.append(el('p','特碰、三中三、二中二分别按各自赔率计算后相加；分项已包含在本合计内，不重复计入总账。','muted'));
+            detail.append(el('p','特碰、三中三、三中二、二中二分别按各自赔率计算后相加；分项已包含在本合计内，不重复计入总账。','muted'));
             for (const child of Object.values(poolCategories).filter(c => c.parent === 'combo')) detail.append(playDetail(child,poolCategories));
             return detail;
         }
         detail.append(el('p', '相同组合合并金额，重复录入增加计费组数，不重复增加组合种数。', 'muted'));
         if (play.key === 'pair') detail.append(el('p','特碰与复式特碰合并；一特一平、不分方向。','muted'));
         if (type === 'regular') detail.append(el('p','仅6个平码参与；特码不算平码命中。每个号码分别计费。','muted'));
+        if (type === 'tripleTwo') detail.append(el('p','每组3个号码，只看6个平码：中2个赔20倍，中3个赔120倍，不叠加；赔率含本金，全部下注额返水15%。','muted'));
         if (type === 'zodiacLink') {
             const sizes = el('div',undefined,'linkBreakdown');
             for (const child of Object.values(poolCategories).filter(c => c.parent === 'zodiacLink')) sizes.append(el('span',`${child.label} · ${money(child.total)}元 · ${profitLabel(child.bankerProfit)}`));
@@ -146,13 +301,14 @@
             const totals = BetStats.summarize(ledger, date, cache, zodiacYear);
             const categories = BetStats.categoryOverview(totals);
             renderCategoryOverview(categories);
-            $('zodiacHint').textContent = `${zodiacYear}年：01对应${BetStats.zodiac(1, zodiacYear)}。用于生肖判中及未保存生肖选号的展开；已保存的号码组合不会改变。`;
+            $('zodiacHint').textContent = `${zodiacYear}${BetStats.zodiac(1, zodiacYear)}年`;
             $('dateTitle').textContent = `${date} · 三个奖池独立记账`;
             $('dayTotal').textContent = money(Object.values(totals).reduce((a, item) => a + item.total, 0));
             const settled = Object.values(totals).filter(item => item.draw && item.total > 0);
             const pending = Object.values(totals).filter(item => !item.draw && item.total > 0);
             $('settlementSummary').textContent = `按最近一期对照：${settled.length} 个有注单奖池已有完整结果 · ${pending.length} 个暂无结果；已知命中下注额 ${money(settled.reduce((a, b) => a + b.allHit, 0))} 元。${categories.finance.unpricedAmount > 0 ? `另有${money(categories.finance.unpricedAmount)}元玩法规则未设置，总应赔和净盈亏暂不计算。` : ''}`;
-            $('financeSummary').replaceChildren(financeMetrics(categories.finance));
+            $('financeSummary').replaceChildren(financeMetrics(categories.finance,()=>showReceiptDetails()));
+            if ($('receiptDetailsDialog').open) renderReceiptDetails();
             $('poolCards').replaceChildren();
             for (const [pool, item] of Object.entries(totals)) {
                 const card = el('section', undefined, 'pool card');
@@ -177,7 +333,7 @@
                     metrics.append(metric);
                 }
                 card.append(metrics);
-                card.append(financeMetrics(categories.financeByPool[pool]));
+                card.append(financeMetrics(categories.financeByPool[pool],()=>showReceiptDetails(pool)));
                 if (categories.financeByPool[pool].unpricedAmount > 0) card.append(el('p', `有${money(categories.financeByPool[pool].unpricedAmount)}元玩法规则未设置，保留已知应赔和返水，不计算完整净盈亏。`, 'muted'));
                 const playHolder = el('div', undefined, 'playResults');
                 for (const play of Object.values(categories.perPool[pool])) {
@@ -212,14 +368,28 @@
             }
             $('savedSlips').replaceChildren();
             const slips = (ledger.textBetSlips || []).map((slip,index)=>({slip,index})).filter(({slip}) => slip.date === date && BetSlip.activeRows(slip).length).reverse();
+            if(selectionDate!==date){selectedSlips.clear();selectionDate=date;}
+            selectableSlips=slips;
+            for(const [index,expected]of selectedSlips)if(!slips.some(r=>r.index===index&&JSON.stringify(r.slip)===expected))selectedSlips.delete(index);
+            updateSelectedSlips();
+            const activeCount=slips.reduce((sum,{slip})=>sum+BetSlip.activeRows(slip).length,0);
+            const clearAmount=BetSlip.totalsForRows(slips.flatMap(({slip})=>BetSlip.activeRows(slip))).total;
+            clearDateSelection={date,expected:BetSlip.ledgerDateSnapshot(ledger,date),slipCount:slips.length,rowCount:activeCount,amount:clearAmount};
+            $('clearSavedSlips').disabled=ledgerBusy||!slips.length;
+            $('clearSavedSlips').textContent=`清空所选日期全部注单（${slips.length}张 / ${activeCount}条）`;
+            $('savedSlipsCount').textContent=`${date} · 当前有效${slips.length}张注单、${activeCount}条明细 · ${money(clearAmount)}元`;
             if (!slips.length) $('savedSlips').textContent = '所选日期暂无有效文字注单。';
             const deletion = BetSlip.lastDeletion(ledger,date);
             $('undoDelete').disabled = ledgerBusy || !deletion;
             $('undoDelete').dataset.eventId = deletion ? String(deletion.id) : '';
-            $('undoDelete').textContent = deletion ? `撤销最近删除（${money(deletion.amount)}元）` : '撤销最近删除';
+            $('undoDelete').textContent = deletion ? `撤销最近${deletion.kind==='clearDate'?'清空':'删除'}（${money(deletion.amount)}元）` : '撤销最近删除';
             for (const {slip,index} of slips) {
                 const details = el('details');
                 const rows = BetSlip.activeRows(slip), totals = BetSlip.totalsForRows(rows);
+                const pick=el('input');pick.type='checkbox';pick.checked=selectedSlips.has(index);pick.disabled=ledgerBusy;pick.dataset.slipIndex=String(index);pick.setAttribute('aria-label',`选择${slip.date}第${index+1}张注单，${money(totals.total)}元`);
+                pick.addEventListener('change',()=>{if(pick.checked)selectedSlips.set(index,JSON.stringify(slip));else selectedSlips.delete(index);updateSelectedSlips();});
+                const pickLabel=el('label');pickLabel.append(pick,el('span','选择此张注单'));
+                const holder=el('div',undefined,'savedSlipSelection');holder.append(pickLabel,details);
                 details.append(el('summary', `${slip.date} · ${money(totals.total)}元 · ${rows.length}条明细`));
                 const deleteSlip = el('button','删除整张注单','dangerButton');
                 deleteSlip.disabled = ledgerBusy;
@@ -241,7 +411,7 @@
                     remove.addEventListener('click',()=>deleteSavedEntry(index,rowIndex,slip));
                     line.append(description,remove); details.append(line);
                 });
-                $('savedSlips').append(details);
+                $('savedSlips').append(holder);
             }
         } catch (error) {
             $('fetchStatus').className = 'error';
@@ -346,6 +516,7 @@
         }));
         render();
         $('fetchStatus').textContent = messages.join('\n');
+        window.dispatchEvent(new Event('bet-draws-updated'));
         $('fetchStatus').className = messages.some(message => message.includes('失败')) ? 'error' : '';
         $('refreshDraws').disabled = false;
     }
@@ -373,16 +544,51 @@
         $('betSlipText').value = dragExample; preview();
     });
     $('saveSlip').addEventListener('click', save);
+    $('closeReceiptDetails').addEventListener('click',()=>$('receiptDetailsDialog').close());
+    $('closeReceiptSource').addEventListener('click',()=>$('receiptSourceDialog').close());
+    $('copyReceiptDetailsImage').addEventListener('click',()=>copyReceiptImage(false));
+    $('copyReceiptSourceImage').addEventListener('click',()=>copyReceiptImage(true));
+    $('closeReceiptImagePreview').addEventListener('click',()=>$('receiptImagePreviewDialog').close());
+    $('receiptImagePreviewDialog').addEventListener('close',()=>{
+        $('receiptImagePreview').removeAttribute('src');
+        if(receiptImageUrl){URL.revokeObjectURL(receiptImageUrl);receiptImageUrl=null;}
+    });
     $('undoDelete').addEventListener('click',()=>{
         const date = $('ledgerDate').value;
         const expectedId = Number($('undoDelete').dataset.eventId);
         if (!expectedId) return;
         changeLedger(ledger=>BetSlip.restoreLastDeletion(ledger,date,expectedId,new Date().toISOString()),'已恢复最近删除的记录，原号码、金额和生肖年份均保留，统计已重算。');
     });
-    $('refreshDraws').addEventListener('click', refreshDraws);
+    $('selectAllSlips').addEventListener('change',()=>{
+        const checked=$('selectAllSlips').checked;selectedSlips.clear();if(checked)for(const {index,slip}of selectableSlips)selectedSlips.set(index,JSON.stringify(slip));render();
+    });
+    $('moveSlipsDate').addEventListener('change',updateSelectedSlips);
+    function batchSavedSlips(action){
+        const date=selectionDate,target=$('moveSlipsDate').value,selections=[...selectedSlips].map(([slipIndex,expected])=>({slipIndex,expected}));
+        if(!selections.length)return;
+        const amount=BetSlip.totalsForRows(selectableSlips.filter(r=>selectedSlips.has(r.index)).flatMap(r=>BetSlip.activeRows(r.slip))).total;
+        changeLedger(ledger=>{
+            BetSlip.batchLedgerSlips(ledger,selections,date,action,target,new Date().toISOString());
+            if(!confirm(action==='delete'?`确认删除选中的${selections.length}张注单，共${money(amount)}元？\n日期：${date}\n可以一次撤销恢复。`:`确认将选中的${selections.length}张注单，共${money(amount)}元，从${date}转移到${target}？\n保留原文、号码、金额及生肖年份，两天统计会重新计算。`))return null;
+            return BetSlip.batchLedgerSlips(ensureLedger(),selections,date,action,target,new Date().toISOString());
+        },action==='delete'?`已批量删除${selections.length}张注单，共${money(amount)}元，可一次撤销恢复。`:`已将${selections.length}张注单转移到${target}，共${money(amount)}元，两天统计已重算。`);
+    }
+    $('deleteSelectedSlips').addEventListener('click',()=>batchSavedSlips('delete'));
+    $('moveSelectedSlips').addEventListener('click',()=>batchSavedSlips('move'));
+    $('clearSavedSlips').addEventListener('click',()=>{
+        const selection=clearDateSelection;
+        if(!selection?.slipCount||selection.date!==$('ledgerDate').value)return;
+        changeLedger(ledger=>{
+            BetSlip.clearLedgerDate(ledger,selection.date,selection.expected,new Date().toISOString());
+            if(!confirm(`确认清空 ${selection.date} 的全部已录入文字注单？\n共${selection.slipCount}张、${selection.rowCount}条有效明细，${money(selection.amount)}元。\n范围包含当天新澳、老澳、香港三个奖池。\n\n不会影响其他日期、自己下注或开奖数据。清空后统计重算，原文保留，可点“撤销最近清空”一次恢复。`))return null;
+            // 确认框打开期间其他页可能更新：再次读取并校验，保留其他日期的新记录。
+            return BetSlip.clearLedgerDate(ensureLedger(),selection.date,selection.expected,new Date().toISOString());
+        },`已清空${selection.date}的${selection.slipCount}张注单、${selection.rowCount}条明细，共${money(selection.amount)}元。可一次撤销恢复。`);
+    });
+    window.addEventListener('bet-local-draws-read',()=>{render();window.dispatchEvent(new Event('bet-draws-updated'));});
     $('exportLedger').addEventListener('click', () => {
         try {
-            const data = { exportedAt: new Date().toISOString(), ledger: ensureLedger(), draws: read(BetStats.drawKey) };
+            const data = { exportedAt: new Date().toISOString(), ledger: ensureLedger(), draws: read(BetStats.drawKey), personalBets: read(PersonalBets.storageKey, PersonalBets.empty()) };
             const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
             const a = el('a'); a.href = url; a.download = `注单备份_${BetStats.today()}.json`; a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -390,5 +596,5 @@
     });
     window.addEventListener('storage', event => { if ([BetStats.ledgerKey, BetStats.drawKey].includes(event.key)) render(); });
     window.addEventListener('focus', render);
-    preview(); render(); refreshDraws();
+    preview(); render();
 })();

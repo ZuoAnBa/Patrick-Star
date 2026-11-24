@@ -1,0 +1,54 @@
+(()=>{'use strict';
+const P=PersonalBets,S=BetStats,H=ZodiacHistory,$=id=>document.getElementById(id),animals=[...'鼠牛虎兔龙蛇马羊猴鸡狗猪'];
+const money=cents=>(cents/100).toLocaleString('zh-CN',{maximumFractionDigits:2}),day=()=>$('ledgerDate').value||S.today();
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+let selected=new Set(),busy=false;
+function read(){const cache=JSON.parse(localStorage.getItem(H.cacheKey)||'null'),records=H.merge(Array.isArray(cache?.records)?cache.records:[],H.fromMainHistory(JSON.parse(localStorage.getItem('Histroymodule')||'null')).records);return P.withSoftwareDraws(JSON.parse(localStorage.getItem(P.storageKey)||JSON.stringify(P.empty())),records);}
+const context=()=>({date:day(),pool:$('personalLinksPool').value});
+function message(text,error=false){$('personalLinksMessage').textContent=text;$('personalLinksMessage').className=error?'error':'ok';}
+const color=value=>value<0?'lossText':'hitText';
+function table(headers){const wrap=el('div',undefined,'personalTableScroll'),t=el('table',undefined,'personalDataTable'),head=el('thead'),row=el('tr'),body=el('tbody');headers.forEach(h=>row.append(el('th',h)));head.append(row);t.append(head,body);wrap.append(t);return {wrap,body};}
+function amount(cents){return el('td',cents===null?'待开奖':money(cents)+'元',cents===null?'pendingText':color(cents));}
+function selection(){const size=Number($('personalLinksSize').value),count=selected.size<size?0:BetSlip.combinations([...selected],size).length;$('personalLinksSelection').textContent='已选'+selected.size+'肖 · '+count+'组'+(selected.size<size?'（还需至少'+(size-selected.size)+'肖）':'');$('personalLinksToDraft').disabled=selected.size<size||busy;}
+function preview(){const holder=$('personalLinksPreview');holder.replaceChildren();$('personalLinksSave').disabled=true;const text=$('personalLinksText').value.trim();if(!text)return;
+ try{const rows=P.parsedLinks(text,context());let total=0,groups=0;for(const row of rows){total+=row.stakeCents;groups+=row.groups.length;holder.append(el('p',row.label+' · '+row.groups.length+'组 × '+money(row.unitCents)+'元＝'+money(row.stakeCents)+'元'));}holder.append(el('strong','本次 '+groups+'组 · 总下 '+money(total)+'元 · 点水 '+money(rows.reduce((s,r)=>s+P.rebate(r.stakeCents,r.rebateBps),0))+'元'));$('personalLinksSave').disabled=busy;}
+ catch(error){holder.append(el('p',error.message,'error'));}
+}
+function summary(state){const scoped=P.linksOnly(state),r=P.summarize(scoped,day()),all=P.summarize(scoped),metrics=el('div',undefined,'metrics');
+ for(const [label,value]of [['本期总数',r.stakeCents],['点水',r.rebateCents],['中',r.payoutCents],['盈利',r.netProfitCents]]){const cell=el('div',label,'metric');cell.append(el('strong',money(value)+'元',label==='盈利'?color(value):''));metrics.append(cell);}
+ const cumulative=el('div',undefined,'personalCumulative');cumulative.append(el('span','连肖累计（逐条记录）'),el('strong','总下 '+money(all.stakeCents)+'元'),el('strong','总点水 '+money(all.rebateCents)+'元'),el('strong','总盈亏 '+money(all.netProfitCents)+'元',color(all.netProfitCents)));
+ $('personalLinksSummary').replaceChildren(metrics,el('p',day()+' · '+r.entryCount+'项 / '+r.numberCount+'组；盈利包含已结算点水，待开奖不计盈亏。','muted'),cumulative);$('personalLinksCopy').disabled=!r.entryCount;
+ const t=table(['连数','组数','总下','点水','中（含本金）','盈利（含水）','待开奖金额']);
+ for(const size of [2,3,4,5]){const filtered=P.linksOnly(state);for(const round of filtered.rounds)round.entries=round.entries.filter(e=>e.groups[0]?.length===size);const part=P.summarize(filtered,day()),tr=el('tr');tr.append(el('td',size+'连肖'),el('td',part.numberCount+'组'),amount(part.stakeCents),amount(part.rebateCents),amount(part.payoutCents),amount(part.netProfitCents),amount(part.pendingCents));t.body.append(tr);}
+ $('personalLinksBreakdown').replaceChildren(t.wrap);
+}
+function entries(state){const holder=$('personalLinksEntries');holder.replaceChildren();const rounds=P.linksOnly(state).rounds.filter(r=>r.date===day()&&P.active(r).length);
+ if(!rounds.length){holder.append(el('p','所选日期暂无连肖记录。','muted'));return;}
+ for(const round of rounds){const block=el('section',undefined,'personalItem'),t=table(['连肖 / 组合','每组','总下','点水','中（含本金）','盈利（含水）']);block.append(el('h3',S.pools[round.pool]),el('p',round.result?'第'+(round.result.drawIssue||round.issue||'—')+'期 · '+round.result.numbers.map(n=>String(n).padStart(2,'0')+S.zodiac(n,Number(round.date.slice(0,4)))).join(' '):'待开奖：软件中没有该日期、该奖池的完整7码。','muted'));
+  for(const entry of P.active(round)){const tr=el('tr'),name=el('td'),details=el('details'),result=P.profit(round,entry),water=P.rebate(entry.stakeCents,entry.rebateBps);name.append(el('strong',entry.label));details.append(el('summary',entry.groups.length+'组 · 查看命中与赔率'));
+   entry.groups.forEach((group,index)=>{const single={...entry,groups:[group],rules:[entry.rules[index]],stakeCents:entry.unitCents},hit=P.profit(round,single);details.append(el('p',group.join('')+' · '+entry.rules[index].odds+'倍 · '+(hit?(hit.payoutCents?'已中，返还'+money(hit.payoutCents)+'元':'未中'):'待开奖'),hit?.payoutCents?'hitText':''));});name.append(details);
+   tr.append(name,amount(entry.unitCents),amount(entry.stakeCents),amount(water),amount(result?.payoutCents??null),amount(result?result.profitCents+water:null));t.body.append(tr);
+  }block.append(t.wrap);holder.append(block);
+ }
+}
+function days(state){const scoped=P.linksOnly(state),dates=[...new Set(scoped.rounds.filter(r=>P.active(r).length).map(r=>r.date))].sort().reverse(),t=table(['日期','组数','总下','点水','中（含本金）','盈利（含水）']);
+ for(const date of dates){const r=P.summarize(scoped,date),tr=el('tr'),td=el('td'),button=el('button',date);button.addEventListener('click',()=>{$('ledgerDate').value=date;$('ledgerDate').dispatchEvent(new Event('change'));});td.append(button);tr.append(td,el('td',r.numberCount+'组'),amount(r.stakeCents),amount(r.rebateCents),amount(r.payoutCents),amount(r.netProfitCents));t.body.append(tr);}
+ $('personalLinksDays').replaceChildren(dates.length?t.wrap:el('p','尚无连肖记录。','muted'));
+}
+function rules(){const year=Number(day().slice(0,4)),animal=S.zodiac(1,year),holder=$('personalLinksRules');holder.replaceChildren(el('p',year+'年当年生肖：'+animal,'muted'));for(const size of [2,3,4,5]){const other=animals.filter(a=>a!==animal).slice(0,size),withYear=[animal,...other.slice(0,size-1)];holder.append(el('p',size+'连肖：普通'+S.payoutRule('zodiacLink',other,context().pool,null,year).odds+'倍，带'+animal+' '+S.payoutRule('zodiacLink',withYear,context().pool,null,year).odds+'倍。'));}}
+function render(){try{const state=read();summary(state);entries(state);days(state);rules();preview();selection();}catch(error){for(const id of ['personalLinksSummary','personalLinksBreakdown','personalLinksEntries','personalLinksDays'])$(id).replaceChildren();message('读取失败，未修改记录：'+error.message,true);}}
+function switchZone(zone){for(const [name,prefix]of [['special','personalSpecial'],['links','personalLinks'],['single','personalSingle']]){$(prefix+'Zone').hidden=zone!==name;$(prefix+'Tab').classList.toggle('primary',zone===name);$(prefix+'Tab').setAttribute('aria-pressed',String(zone===name));}if(zone==='links')render();}
+$('personalSpecialTab').addEventListener('click',()=>switchZone('special'));$('personalLinksTab').addEventListener('click',()=>switchZone('links'));$('personalSingleTab').addEventListener('click',()=>switchZone('single'));
+for(const animal of animals){const button=el('button',animal);button.type='button';button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>{if(selected.has(animal))selected.delete(animal);else selected.add(animal);button.classList.toggle('primary',selected.has(animal));button.setAttribute('aria-pressed',String(selected.has(animal)));selection();});$('personalLinksAnimals').append(button);}
+$('personalLinksSize').addEventListener('change',selection);$('personalLinksPool').addEventListener('change',()=>{preview();rules();});$('personalLinksText').addEventListener('input',preview);
+$('personalLinksToDraft').addEventListener('click',()=>{try{const cents=P.parseMoney($('personalLinksAmount').value);if(!cents)throw Error('请填写大于0的每组金额');const size=Number($('personalLinksSize').value);if(selected.size<size)throw Error('候选生肖少于连数');const line=animals.filter(a=>selected.has(a)).join('')+size+'连肖各'+(cents/100);$('personalLinksText').value=[$('personalLinksText').value.trim(),line].filter(Boolean).join('\n');preview();message('已加入草稿，请核对后登记。');}catch(error){message(error.message,true);}});
+$('personalLinksClear').addEventListener('click',()=>{$('personalLinksText').value='';$('personalLinksAmount').value='';selected.clear();for(const button of $('personalLinksAnimals').querySelectorAll('button')){button.classList.remove('primary');button.setAttribute('aria-pressed','false');}preview();selection();message('草稿已清空。');});
+$('personalLinksSave').addEventListener('click',async()=>{if(busy)return;busy=true;const text=$('personalLinksText').value,c=context();let saved=false;
+ try{const commit=()=>{const current=read(),rows=P.parsedLinks(text,c);if(!confirm(c.date+' · '+S.pools[c.pool]+' · 连肖'+rows.reduce((s,r)=>s+r.groups.length,0)+'组，共'+money(rows.reduce((s,r)=>s+r.stakeCents,0))+'元。确认登记实际已下记录？'))return;const next=P.appendLinksDated(current,text,c);localStorage.setItem(P.storageKey,JSON.stringify(next));saved=true;};if(navigator.locks)await navigator.locks.request(P.storageKey,commit);else commit();if(saved){$('personalLinksText').value='';message('连肖已登记，按对应日期的软件开奖自动计算。');window.dispatchEvent(new Event('personal-ledger-updated'));}}
+ catch(error){message('未保存：'+error.message,true);}finally{busy=false;render();}
+});
+$('personalLinksCopy').addEventListener('click',async()=>{try{const report=P.exportDay(P.linksOnly(read()),day());if(!report.count)throw Error('所选日期暂无连肖记录');$('personalLinksCopyText').hidden=true;if(!navigator.clipboard?.writeText)throw Error('浏览器未允许自动复制');await navigator.clipboard.writeText(report.text);message('已复制连肖清单，合计'+money(report.totalCents)+'元。');}catch(error){try{const report=P.exportDay(P.linksOnly(read()),day());if(report.count){$('personalLinksCopyText').value=report.text;$('personalLinksCopyText').hidden=false;$('personalLinksCopyText').focus();$('personalLinksCopyText').select();message('自动复制未成功，已生成文字，请手动复制。',true);}else message(error.message,true);}catch(inner){message(inner.message,true);}}});
+for(const id of ['ledgerDate','todayButton','showPersonal'])$(id).addEventListener(id==='ledgerDate'?'change':'click',()=>{if(!$('personalLinksZone').hidden)render();});
+for(const name of ['bet-local-draws-read','bet-draws-updated','personal-ledger-updated','focus'])window.addEventListener(name,()=>{if(!$('personalLinksZone').hidden)render();});window.addEventListener('storage',e=>{if(e.key===null||[P.storageKey,H.cacheKey,'Histroymodule'].includes(e.key))if(!$('personalLinksZone').hidden)render();});
+selection();preview();
+})();
