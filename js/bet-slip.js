@@ -11,6 +11,25 @@
     const typeNames = { special: '特码', regular: '平码', zodiacLink: '连肖', triple: '三中三', tripleTwo: '三中二', double: '二中二', specialPair: '特碰（不分方向）', specialPairAny: '复式特碰（不分方向）', singleZodiac: '平特肖（一肖）', tail: '尾数' };
     const combinationTypes = { 二中二:{type:'double',size:2}, 三中三:{type:'triple',size:3}, 三中二:{type:'tripleTwo',size:3} };
     const summaryTypes = { 特:['special'], 特码:['special'], 三:['triple','tripleTwo','double','specialPair','specialPairAny'], 连:['zodiacLink'], 肖:['singleZodiac'], 尾:['tail'], 平:['regular'], 平码:['regular'] };
+    const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    // 不使用正则后行断言，避免旧版 iPhone 在解析脚本时令整个 BetSlip 模块失效。
+    function compactNonNumericSpaces(text) {
+        return text.replace(/\s+/g, (space, offset) => space.length === 1 && /\d/.test(text.charAt(offset - 1)) && /\d/.test(text.charAt(offset + 1)) ? space : '');
+    }
+    function normalizeNumericPlay(text, pattern, replacement) {
+        return text.replace(pattern, (match, offset) => /\d/.test(text.charAt(offset - 1)) ? match : replacement);
+    }
+    function splitPairSelections(text) {
+        const parts = [], pattern = /[,，]?碰/g;
+        let start = 0, match;
+        while ((match = pattern.exec(text))) {
+            if (text.charAt(match.index + match[0].length - 2) === '特') continue;
+            parts.push(text.slice(start, match.index));
+            start = pattern.lastIndex;
+        }
+        parts.push(text.slice(start));
+        return parts;
+    }
     function defaultZodiacYear() {
         return Number(new Intl.DateTimeFormat('en-US', {timeZone:'Asia/Shanghai',year:'numeric'}).format(new Date()));
     }
@@ -108,8 +127,8 @@
         // 前置“复特碰号码各5”与后置“号码复特碰各5”同义，不改变两批相碰的计费。
         const leadingPair = line.match(new RegExp('^(?:复式|复)特碰([^各]+?)各(' + moneyPattern + ')元?(.*)$'));
         if (leadingPair) line = leadingPair[1] + '复特碰各' + leadingPair[2] + leadingPair[3];
-        line = line.replace(/(?<!\d)3中2/g, '三中二');
-        line = line.replace(/(?<!\d)3中3/g, '三中三').replace(/(?<!\d)2中2/g, '二中二');
+        line = normalizeNumericPlay(line, /3中2/g, '三中二');
+        line = normalizeNumericPlay(normalizeNumericPlay(line, /3中3/g, '三中三'), /2中2/g, '二中二');
         // 头数选组合已明确候选集合，省略“复”时也按其中两/三码组成不重复组合。
         const heads = '[0-4]头(?:[-.,，、/\\s]*[0-4]头)*';
         const tails = '[0-9](?:[-.,，、/\\s]+[0-9])*尾';
@@ -319,7 +338,7 @@
             });
         }
         // “复…特碰”在同批号码内两两组合；“碰第二批特碰”仍按两批交叉配对。
-        const pairParts = line.split(/[,，]?(?<!特)碰/);
+        const pairParts = splitPairSelections(line);
         if (pairParts.length > 2) throw new Error('每行只支持一组“两批号码相碰”');
         const combo = pairParts[0].match(/^(.+?)(?:复|复式)((?:三中三|三中二|二中二|特碰).+)$/);
         if (combo || pairParts.length === 2) {
@@ -521,9 +540,9 @@
             catch (_) { /* 本段格式错误由正式解析报告，不在分隔探测时中断整张注单。 */ }
             if (following && !amountSelection(following[1]).selection) continue;
             let probe = candidate.replace(/^(新澳|新奥|老澳|香港|新|老|香|港)\s*[:：]?\s*/, '');
-            probe = probe.replace(/(?<!\d)\s+|\s+(?!\d)/g, '');
+            probe = compactNonNumericSpaces(probe);
             // “特31,43各5”里的“特31”不能误认作分类合计后拆开。
-            let complete = Object.hasOwn(pools, candidate.replace(/[\s:：]/g, ''));
+            let complete = hasOwn(pools, candidate.replace(/[\s:：]/g, ''));
             if (!complete) {
                 try { complete = parseLine(probe, options).length > 0; } catch (_) { /* 号码列表中的逗号先保留。 */ }
             }
@@ -596,7 +615,7 @@
                 }
             }
             let title = null;
-            try { title = normalizeShorthand(raw.replace(/(?<!\d)\s+|\s+(?!\d)/g,'')).match(/^(?:复式|复)?(三中三|三中二|二中二)(?:[:：]|各(.+))?$/); }
+            try { title = normalizeShorthand(compactNonNumericSpaces(raw)).match(/^(?:复式|复)?(三中三|三中二|二中二)(?:[:：]|各(.+))?$/); }
             catch (_) { /* 标题格式错误由后续正式解析报告。 */ }
             if (title) {
                 // 标题中的金额或末行金额共享，每个括号/号码行独立成组，不跨空行或奖池。
@@ -648,7 +667,7 @@
         const chars = { 單:'单', 雙:'双', 數:'数', 碼:'码', 龍:'龙', 馬:'马', 雞:'鸡', 豬:'猪', 連:'连', 複:'复', 頭:'头' };
         const normalizedText = String(text).normalize('NFKC').replace(/\r\n?/g,'\n').replace(/\\[ \t]*(?=\n|$)/g,'').replace(/[單雙數碼龍馬雞豬連複頭]/g,value=>chars[value])
             .replace(/买\s*(\d+(?:\.\d{1,2})?)\s*米(?=\s*(?:$|\n|[、,，]))/g,'各$1元')
-            .replace(/(?<=\d)\s*一\s*(?=\d)/g,'-')
+            .replace(/(\d)\s*一\s*(?=\d)/g,'$1-')
             .replace(/((?:各(?:数)?|三中三|三中二|二中二|特碰)\s*\d+(?:\.\d{1,2})?)\s*米(?=\s*(?:$|\n|[、,，]))/g,'$1元');
         // 只有明确的特码分类手写合计才允许尝试同号追加，最终还须与全部明细逐分核对一致。
         // 没有合计时继续拦截疑似误打重号；组合玩法里的重复候选始终不放行。
@@ -702,7 +721,7 @@
             if (suffixPools) source = suffixPools[1] + suffixPools[2] + '各' + suffixPools[4];
             const poolHeader = source.replace(/[\s:：]/g,'').replace(/[,，、/]+$/,'');
             const poolParts = poolHeader.split(/[,，、/]+/);
-            if (poolParts.length && poolParts.every(part=>Object.hasOwn(pools,part))) {
+            if (poolParts.length && poolParts.every(part=>hasOwn(pools,part))) {
                 selectedPools = [...new Set(poolParts.map(part=>pools[part]))];
                 pool = selectedPools[0];
                 return;
@@ -711,7 +730,7 @@
                 let line = statement;
                 let compact = line.replace(/\s/g, "");
                 const header = compact.replace(/[:：]$/, "");
-                if (Object.hasOwn(pools, header)) { pool = pools[header]; selectedPools = [pool]; return; }
+                if (hasOwn(pools, header)) { pool = pools[header]; selectedPools = [pool]; return; }
                 // 奖池可与首条注单写在同一行；后续行沿用，直到出现下一奖池。
                 const inlinePool = line.match(/^(新澳|新奥|老澳|香港|新|老|香|港)\s*[:：]?\s*(.+)$/);
                 if (inlinePool) {
@@ -731,7 +750,7 @@
                         return;
                     }
                     // 保留数字之间的空格作为分隔符；中文条件和金额周围允许空格。
-                    const normalized = line.replace(/(?<!\d)\s+|\s+(?!\d)/g, "");
+                    const normalized = compactNonNumericSpaces(line);
                     const lineRows = parseLine(normalized, lineOptions);
                     const targets = rowPools || selectedPools;
                     const subtotalCents = lineRows.reduce((sum, row) => sum + row.subtotalCents, 0);
@@ -806,7 +825,7 @@
     function totalsForRows(rows) {
         const sums = {newao:0,oldao:0,xianggang:0,total:0};
         for (const row of rows) {
-            if (!Object.hasOwn(poolNames,row.pool)) throw new Error('注单奖池无效，未修改记录');
+            if (!hasOwn(poolNames,row.pool)) throw new Error('注单奖池无效，未修改记录');
             const amount = row.subtotalCents ?? (row.billedGroupCount ?? (row.groups || row.numbers.map(n=>[n])).length) * row.unitCents;
             if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('注单金额无效，未修改记录');
             sums[row.pool] += amount; sums.total += amount;
